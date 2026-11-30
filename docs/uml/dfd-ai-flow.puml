@@ -1,0 +1,46 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam RoundCorner 12
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam legendFontSize 12
+top to bottom direction
+
+actor "普通用户" as EE1
+
+package "TB2 应用服务" {
+  rectangle "P4 私有仓库与图谱" as P4
+  rectangle "P5 AI 编排" as P5
+  rectangle "G1 输入护栏\n字段隔离 · 截断 · 来源约束" as G1
+  rectangle "G2 输出校验\nSchema · 来源 · 端点 · 数量" as G2
+}
+
+package "TB3 数据存储" {
+  database "DS1 用户 / 会话 / 配额" as DS1
+  database "DS3 私有仓库 / 图谱" as DS3
+  database "DS4 请求缓存" as DS4
+}
+
+package "TB4 外部服务" {
+  rectangle "EE3 大模型 API" as EE3
+  rectangle "EE4 搜索 API" as EE4
+}
+
+EE1 --> P4 : DF6
+P4 --> P5 : DF6
+P5 <--> DS4 : DF10
+P5 --> DS1 : DF11
+P5 --> G1 : DF6
+G1 <--> EE4 : DF8
+G1 --> EE3 : DF7
+EE3 --> G2 : DF7
+G2 --> P4 : DF6
+P4 --> DS3 : DF4
+
+legend bottom
+  箭头标签为数据流编号，含义见 3.3 节；G1 为输入护栏，G2 为输出校验。
+endlegend
+@enduml

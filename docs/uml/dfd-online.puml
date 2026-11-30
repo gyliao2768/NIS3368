@@ -1,0 +1,64 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam RoundCorner 12
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 18
+skinparam ranksep 32
+skinparam legendFontSize 12
+left to right direction
+
+actor "访客 / 普通用户" as EE1
+actor "管理员" as EE2
+
+package "TB1 公网入口" {
+  rectangle "P1 Nginx\nTLS 终止 / 限流 / 静态资源" as P1
+}
+
+package "TB2 应用服务" {
+  rectangle "P2 认证与会话" as P2
+  rectangle "P3 公共图谱查询" as P3
+  rectangle "P4 私有仓库与图谱" as P4
+  rectangle "P5 AI 编排与模型护栏" as P5
+  rectangle "P7 管理审批与发布" as P7
+  rectangle "P8 审计服务" as P8
+}
+
+package "TB3 数据存储" {
+  database "DS1 用户 / 会话 / 配额" as DS1
+  database "DS2 公共图谱" as DS2
+  database "DS3 私有仓库 / 图谱" as DS3
+  database "DS4 请求缓存" as DS4
+  database "DS5 快照 / 审批" as DS5
+  database "DS6 审计日志" as DS6
+}
+
+EE1 --> P1 : DF1 / DF2 / DF4 / DF6
+EE2 --> P1 : DF13
+P1 --> P2 : DF1
+P1 --> P3 : DF2
+P1 --> P4 : DF4
+P1 --> P7 : DF13
+P3 --> P1 : DF3
+P4 --> P1 : DF5
+P1 --> EE1 : DF1 / DF3 / DF5
+P2 --> DS1 : DF1
+P2 --> P1 : DF1
+P2 --> P8 : DF14
+P3 --> DS2 : DF2
+P4 --> DS3 : DF4
+P4 --> P5 : DF6
+P5 --> P4 : DF6
+P4 --> P8 : DF14
+P5 --> DS4 : DF10
+P5 --> DS1 : DF11
+P7 --> DS5 : DF12
+P7 --> DS2 : DF15
+P7 --> P8 : DF14
+P8 --> DS6 : DF14
+
+legend bottom
+  箭头标签为数据流编号，含义见 3.3 节；DF7、DF8 与 TB4 外部服务见 3.5 节数据流图。
+endlegend
+@enduml

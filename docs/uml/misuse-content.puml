@@ -1,0 +1,54 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam RoundCorner 10
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam packageStyle rectangle
+skinparam legendFontSize 12
+left to right direction
+
+actor "攻击者" as Attacker
+
+rectangle "NEXUS 平台：内容与模型" {
+  usecase "浏览公共图谱\n与来源详情" as UC_BROWSE
+  usecase "生成与展开图谱" as UC_GENERATE
+  usecase "按 URL 采集" as UC_URL
+
+  usecase "MC-06\n在内容中注入脚本" as MC06 <<misuse>>
+  usecase "MC-07\n直接提示词注入" as MC07 <<misuse>>
+  usecase "MC-08\n间接提示词注入" as MC08 <<misuse>>
+  usecase "MC-09\n诱导服务器访问内网" as MC09 <<misuse>>
+  usecase "MC-10\n伪造模型输出污染图谱" as MC10 <<misuse>>
+  usecase "MC-14\n诱导模型泄露敏感信息" as MC14 <<misuse>>
+  usecase "MC-15\n在查询参数中注入 SQL" as MC15 <<misuse>>
+}
+
+Attacker --> MC06
+Attacker --> MC07
+Attacker --> MC08
+Attacker --> MC09
+Attacker --> MC10
+Attacker --> MC14
+Attacker --> MC15
+
+MC06 ..> UC_BROWSE
+MC07 ..> UC_GENERATE
+MC08 ..> UC_GENERATE
+MC09 ..> UC_URL
+MC10 ..> UC_GENERATE
+MC14 ..> UC_GENERATE
+MC15 ..> UC_BROWSE
+
+legend bottom
+  虚线箭头表示滥用用例对正常用例的 <<threatens>> 威胁关系。
+  |= 编号 |= 对策 |
+  | MC-06 | React 转义 + Markdown 白名单净化；URL 协议白名单 + CSP + HttpOnly |
+  | MC-07 | 系统指令 / 用户输入 / 外部内容分字段；固定模板 + JSON Schema + 相关性校验 |
+  | MC-08 | 外部内容去标签与截断；来源白名单 + 输出引用校验 + 人工审核 |
+  | MC-09 | 协议 / 端口 / IP 分类校验；每次重定向复检 + 解析结果固定 |
+  | MC-10 | 来源 ID 白名单 + 边端点校验；节点去重 + 事务写入 + 失败丢弃 |
+  | MC-14 | 上下文最小化 + 密钥隔离；输出脱敏 + 错误信息最小化 |
+  | MC-15 | 参数化查询 + Pydantic 校验；最小权限 + 错误信息最小化 |
+endlegend
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam RoundCorner 12
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam legendFontSize 12
+top to bottom direction
+
+actor "管理员" as EE2
+
+package "TB4 外部服务" {
+  rectangle "EE3 大模型 API" as EE3
+  rectangle "EE4 搜索 API / RSS 源" as EE4
+  rectangle "EE5 目标网页" as EE5
+}
+
+package "TB5 离线管线" {
+  rectangle "P6 采集与快照管线\n采集 · 清洗 · 去重 · 关系抽取 · 快照生成" as P6
+}
+
+package "TB2 应用服务" {
+  rectangle "P7 管理审批与发布" as P7
+  rectangle "P8 审计服务" as P8
+}
+
+package "TB3 数据存储" {
+  database "DS5 快照 / 审批" as DS5
+  database "DS2 公共图谱" as DS2
+  database "DS6 审计日志" as DS6
+}
+
+EE4 --> P6 : DF8
+EE5 --> P6 : DF9
+P6 <--> EE3 : DF7
+P6 --> P7 : DF12
+EE2 --> P7 : DF13
+P7 --> DS5 : DF12
+P7 --> DS2 : DF15
+P7 --> P8 : DF14
+P8 --> DS6 : DF14
+
+legend bottom
+  箭头标签为数据流编号，含义见 3.3 节。
+endlegend
+@enduml

@@ -1,0 +1,49 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam RoundCorner 10
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam packageStyle rectangle
+skinparam legendFontSize 12
+left to right direction
+
+actor "攻击者" as Attacker
+
+rectangle "NEXUS 平台：账号与权限" {
+  usecase "登录系统" as UC_LOGIN
+  usecase "查看本人私有图谱" as UC_VIEW
+  usecase "编辑本人私有图谱" as UC_EDIT
+  usecase "审批与发布\n公共快照" as UC_PUBLISH
+
+  usecase "MC-01\n暴力破解登录口令" as MC01 <<misuse>>
+  usecase "MC-02\n伪造或复用会话" as MC02 <<misuse>>
+  usecase "MC-03\n跨站请求伪造" as MC03 <<misuse>>
+  usecase "MC-04\n越权访问他人私有图谱" as MC04 <<misuse>>
+  usecase "MC-05\n普通用户调用管理员接口" as MC05 <<misuse>>
+}
+
+Attacker --> MC01
+Attacker --> MC02
+Attacker --> MC03
+Attacker --> MC04
+Attacker --> MC05
+
+MC01 ..> UC_LOGIN
+MC02 ..> UC_LOGIN
+MC03 ..> UC_PUBLISH
+MC03 ..> UC_EDIT
+MC04 ..> UC_VIEW
+MC04 ..> UC_EDIT
+MC05 ..> UC_PUBLISH
+
+legend bottom
+  虚线箭头表示滥用用例对正常用例的 <<threatens>> 威胁关系。
+  |= 编号 |= 对策 |
+  | MC-01 | 口令强度 + PBKDF2；5 次失败锁定 10 分钟；同源 IP 限速 |
+  | MC-02 | 256 位会话标识 + 摘要存储；登录轮换；HttpOnly / Secure / SameSite |
+  | MC-03 | CSRF Token + Origin 校验；SameSite=Lax；仅同源 CORS |
+  | MC-04 | 查询过滤 owner_id；非本人资源统一返回 404 |
+  | MC-05 | 服务端角色校验；/api/admin/* 默认拒绝 + 审计 |
+endlegend
+@enduml

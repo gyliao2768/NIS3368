@@ -1,0 +1,34 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam RoundCorner 12
+skinparam componentStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 40
+skinparam legendFontSize 12
+left to right direction
+
+actor "访客 / 普通用户" as EE1
+actor "管理员" as EE2
+database "DS7 浏览器\nlocalStorage" as DS7
+rectangle "NEXUS 平台\n公共广场 · 私有仓库 · AI 图谱 · 快照管理" as SYS
+rectangle "外部大模型 API" as EE3
+rectangle "外部搜索 API / RSS 源" as EE4
+rectangle "目标网页" as EE5
+
+EE1 --> SYS : DF1 / DF2 / DF4 / DF6
+SYS --> EE1 : DF1 / DF3 / DF5
+EE1 <--> DS7 : DF16
+EE2 --> SYS : DF12 / DF13
+SYS --> EE2 : DF12 / DF14
+SYS --> EE3 : DF7
+EE3 --> SYS : DF7
+SYS --> EE4 : DF8
+EE4 --> SYS : DF8
+SYS --> EE5 : DF9
+EE5 --> SYS : DF9
+
+legend bottom
+  箭头标签为数据流编号，含义见 3.3 节。
+endlegend
+@enduml
