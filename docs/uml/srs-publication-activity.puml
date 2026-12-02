@@ -1,0 +1,43 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+title 图 2-3 公共快照审核发布与回滚
+
+|管理员|
+start
+:维护公共主题并触发采集;
+|系统|
+:收集资料并生成候选图谱;
+if (采集和校验成功？) then (否)
+  :显示任务失败并保留当前公开版本;
+  stop
+endif
+:保存待审核快照;
+
+|管理员|
+:查看候选主题、图谱和来源;
+if (批准快照？) then (否)
+  :结束本次审核，可重新维护或采集;
+  stop
+endif
+:确认批准并请求发布;
+|系统|
+if (发布成功？) then (是)
+  :切换公开版本并保留历史版本;
+else (否)
+  :显示发布失败并保留当前公开版本;
+  stop
+endif
+
+|管理员|
+if (需要回滚？) then (是)
+  :选定历史发布版本并确认;
+  |系统|
+  if (回滚成功？) then (是)
+    :恢复所选版本;
+  else (否)
+    :显示回滚失败并保留当前公开版本;
+  endif
+endif
+stop
+@enduml
