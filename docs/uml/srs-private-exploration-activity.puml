@@ -1,0 +1,51 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+title 图 2-2 公共图谱复制与私有探索
+
+|用户|
+start
+:浏览公共主题并打开图谱;
+:查看节点、关系及来源;
+:请求复制到本人仓库;
+if (是否已登录？) then (否)
+  :提交登录信息;
+  |系统|
+  if (登录成功？) then (否)
+    :提示登录失败并保留公共浏览入口;
+    stop
+  endif
+endif
+|用户|
+:选择本人仓库\n无仓库时先创建;
+|系统|
+if (副本保存成功？) then (否)
+  :显示复制失败，保留原图;
+  stop
+endif
+:打开已保存的私有副本;
+
+|用户|
+:选择节点并请求展开;
+|系统|
+:获取关联概念与来源并校验;
+if (存在可保存的新增项？) then (是)
+  :合并新增项并保存;
+else (否)
+  :显示展开结果，保留原有副本;
+endif
+
+|用户|
+if (导出图谱？) then (是)
+  :请求导出已保存版本;
+  |系统|
+  if (生成文件成功？) then (是)
+    :提供 JSON 下载;
+  else (否)
+    :提示重试;
+  endif
+else (否)
+  :继续浏览当前副本;
+endif
+stop
+@enduml

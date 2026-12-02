@@ -1,0 +1,89 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 28
+skinparam ranksep 12
+skinparam ArrowColor #586776
+skinparam ActorBorderColor #37485C
+skinparam ActorBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #62758A
+skinparam UsecaseBackgroundColor #F7FAFD
+skinparam RectangleBorderColor #62758A
+skinparam PackageBorderColor #B4C0CD
+skinparam PackageBackgroundColor #EDF3F9
+title 图 2-1 NEXUS 系统用例图
+
+package "公共浏览与账户" as Public {
+  actor "访客、普通用户、管理员" as Reader
+  rectangle "NEXUS 公共浏览" {
+    usecase "UC-01 登录与登出" as U01
+    usecase "UC-02 浏览与搜索公共主题" as U02
+    usecase "UC-03 浏览图谱与查看来源" as U03
+  }
+  Reader -- U01
+  Reader -- U02
+  Reader -- U03
+}
+
+package "私有探索" as Private {
+  actor "普通用户" as Member
+  rectangle "NEXUS 私有仓库" {
+    usecase "UC-04 查看与创建私有仓库" as U04
+    usecase "UC-05 复制公共图谱" as U05
+    usecase "UC-06 按主题生成私有图谱" as U06
+    usecase "UC-07 展开私有图谱节点" as U07
+    usecase "UC-08 编辑私有图谱" as U08
+    usecase "UC-09 删除私有图谱" as U09
+    usecase "UC-10 导出私有图谱" as U10
+    usecase "UC-11 查看主题推荐" as U11
+  }
+  Member -- U04
+  Member -- U05
+  Member -- U06
+  Member -- U07
+  Member -- U08
+  Member -- U09
+  Member -- U10
+  Member -- U11
+}
+
+package "公共内容管理" as Management {
+  actor "管理员" as Admin
+  rectangle "NEXUS 管理端" {
+    usecase "UC-12 维护公共主题与发起采集" as U12
+    usecase "UC-13 审核与发布公共快照" as U13
+    usecase "UC-14 回滚公共快照" as U14
+    usecase "UC-15 查看管理状态与审计记录" as U15
+  }
+  Admin -- U12
+  Admin -- U13
+  Admin -- U14
+  Admin -- U15
+}
+
+Public -[hidden]right- Private
+Private -[hidden]right- Management
+U01 -[hidden]down- U02
+U02 -[hidden]down- U03
+U04 -[hidden]right- U05
+U06 -[hidden]right- U07
+U08 -[hidden]right- U09
+U10 -[hidden]right- U11
+U04 -[hidden]down- U06
+U06 -[hidden]down- U08
+U08 -[hidden]down- U10
+U05 -[hidden]down- U07
+U07 -[hidden]down- U09
+U09 -[hidden]down- U11
+U12 -[hidden]down- U13
+U13 -[hidden]down- U14
+U14 -[hidden]down- U15
+
+legend bottom
+  UC-01 的登出适用于已登录角色。
+  UC-03 涉及私有图谱时，仅适用于仓库所有者。
+endlegend
+@enduml
