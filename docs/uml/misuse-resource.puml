@@ -12,9 +12,9 @@ actor "攻击者" as Attacker
 actor "管理员\n（恶意或过失）" as Admin
 
 rectangle "NEXUS 平台：资源与抵赖" {
-  usecase "浏览公共图谱" as UC_BROWSE
-  usecase "生成与展开图谱" as UC_GENERATE
-  usecase "审批与发布\n公共快照" as UC_PUBLISH
+  usecase "UC-02 浏览与搜索\n公共主题" as UC_BROWSE
+  usecase "UC-06 / UC-07\n生成与展开私有图谱" as UC_GENERATE
+  usecase "UC-13 审核与发布\n公共快照" as UC_PUBLISH
 
   usecase "MC-11\n刷取模型调用额度" as MC11 <<misuse>>
   usecase "MC-12\n高频请求洪泛" as MC12 <<misuse>>

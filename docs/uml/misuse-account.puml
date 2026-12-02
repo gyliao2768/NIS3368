@@ -11,10 +11,10 @@ left to right direction
 actor "攻击者" as Attacker
 
 rectangle "NEXUS 平台：账号与权限" {
-  usecase "登录系统" as UC_LOGIN
-  usecase "查看本人私有图谱" as UC_VIEW
-  usecase "编辑本人私有图谱" as UC_EDIT
-  usecase "审批与发布\n公共快照" as UC_PUBLISH
+  usecase "UC-01 登录与登出" as UC_LOGIN
+  usecase "UC-03 浏览图谱与查看来源" as UC_VIEW
+  usecase "UC-08 编辑私有图谱" as UC_EDIT
+  usecase "UC-13 审核与发布\n公共快照" as UC_PUBLISH
 
   usecase "MC-01\n暴力破解登录口令" as MC01 <<misuse>>
   usecase "MC-02\n伪造或复用会话" as MC02 <<misuse>>
@@ -40,10 +40,10 @@ MC05 ..> UC_PUBLISH
 legend bottom
   虚线箭头表示滥用用例对正常用例的 <<threatens>> 威胁关系。
   |= 编号 |= 对策 |
-  | MC-01 | 口令强度 + PBKDF2；5 次失败锁定 10 分钟；同源 IP 限速 |
-  | MC-02 | 256 位会话标识 + 摘要存储；登录轮换；HttpOnly / Secure / SameSite |
-  | MC-03 | CSRF Token + Origin 校验；SameSite=Lax；仅同源 CORS |
+  | MC-01 | 口令强度 + Django PBKDF2；5 次失败锁定 10 分钟；同源 IP 限速 |
+  | MC-02 | Django 服务端会话 + session_key 轮换；HttpOnly / Secure / SameSite |
+  | MC-03 | Django CsrfViewMiddleware + Origin 校验；SameSite=Lax；仅同源 CORS |
   | MC-04 | 查询过滤 owner_id；非本人资源统一返回 404 |
-  | MC-05 | 服务端角色校验；/api/admin/* 默认拒绝 + 审计 |
+  | MC-05 | 服务端角色校验；管理视图默认拒绝 + 审计 |
 endlegend
 @enduml
