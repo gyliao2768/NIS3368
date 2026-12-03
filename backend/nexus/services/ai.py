@@ -40,7 +40,7 @@ def dependency(name, status):
 
 def post_json(url, payload, headers, name):
     try:
-        with httpx.Client(timeout=settings.AI_TIMEOUT, follow_redirects=False, trust_env=False) as client:
+        with httpx.Client(timeout=settings.AI_TIMEOUT, follow_redirects=False, trust_env=False, proxy=settings.AI_HTTP_PROXY) as client:
             with client.stream('POST', url, json=payload, headers=headers) as response:
                 response.raise_for_status()
                 data = bytearray()
@@ -124,10 +124,10 @@ def demo_graph(topic, expansion=False):
 
 def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=False):
     guard_topic(topic)
-    if settings.AI_PROVIDER not in ('demo', 'live'):
+    if settings.AI_PROVIDER not in ('demo', 'live', 'model'):
         raise APIError(503, 'SERVICE_UNAVAILABLE', '尚未配置模型服务，开发演示可显式设置 AI_PROVIDER=demo')
-    cache_key = hashlib.sha256(json.dumps([settings.AI_PROVIDER, settings.LLM_MODEL, topic, list(source_urls), expansion], ensure_ascii=False).encode()).hexdigest()
-    stage('searching')
+    cache_key = hashlib.sha256(json.dumps([settings.AI_PROVIDER, settings.LLM_BASE_URL, settings.LLM_MODEL, topic, list(source_urls), expansion], ensure_ascii=False).encode()).hexdigest()
+    stage('analyzing' if settings.AI_PROVIDER == 'model' else 'searching')
     cached = RequestCache.objects.filter(pk=cache_key, expires_at__gt=timezone.now()).first()
     if cached:
         stage('analyzing')
@@ -140,11 +140,14 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
         else:
             if not settings.LLM_API_KEY:
                 raise APIError(503, 'SERVICE_UNAVAILABLE', '尚未配置模型服务')
-            sources = search(topic, source_urls)
+            sources = search(topic, source_urls) if settings.AI_PROVIDER == 'live' else []
             stage('analyzing')
             # All source text is a bounded JSON data field; never interpolated into system instructions.
+            instructions = SYSTEM_PROMPT
+            if settings.AI_PROVIDER == 'model':
+                instructions += ' No retrieved sources are available. Generate useful, specific concepts and relationships from model knowledge. Use Chinese labels and descriptions. graph.sources and all source_ids must be empty; all evidence_status values must be insufficient. Do not add disclaimers or verification labels to titles, descriptions, summaries, or tags. Never invent references.'
             payload = {'model': settings.LLM_MODEL, 'max_tokens': settings.AI_MAX_OUTPUT_TOKENS,
-                       'messages': [{'role': 'system', 'content': SYSTEM_PROMPT},
+                       'messages': [{'role': 'system', 'content': instructions},
                                     {'role': 'user', 'content': json.dumps({'topic': topic, 'expansion': expansion, 'untrusted_sources': sources}, ensure_ascii=False)}],
                        'response_format': {'type': 'json_schema', 'json_schema': {'name': 'knowledge_graph', 'strict': True, 'schema': GeneratedGraph.model_json_schema()}}}
             response = post_json(settings.LLM_BASE_URL + '/chat/completions', payload, {'Authorization': 'Bearer ' + settings.LLM_API_KEY}, 'llm')

@@ -35,7 +35,8 @@ def reserve(user):
             quota.calls += 1
             quota.reserved_cost += settings.AI_CALL_RESERVATION
             quota.save()
-        lease = AILease.objects.create(user=user, expires_at=now + timedelta(seconds=settings.AI_TIMEOUT * 10 + 60))
+        lease_seconds = settings.AI_TIMEOUT * 2 + 30 if settings.AI_PROVIDER == 'model' else settings.AI_TIMEOUT * 10 + 60
+        lease = AILease.objects.create(user=user, expires_at=now + timedelta(seconds=lease_seconds))
     try:
         yield
     finally:

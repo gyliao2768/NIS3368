@@ -2,7 +2,7 @@ from copy import deepcopy
 from django.utils import timezone
 from pydantic import ValidationError
 from ..http import APIError
-from ..models import Graph, Repository
+from ..models import Graph, Repository, new_id
 from ..schemas import GraphContent
 from .audit import audit
 
@@ -64,8 +64,15 @@ def edit(row, operations):
 
 
 def merge_expansion(row, generated, anchor_id):
+    generated = validate(generated)
     content = deepcopy(row.content)
     delta = {'nodes': [], 'edges': [], 'sources': []}
+
+    def unique_id(candidate, used):
+        while candidate in used:
+            candidate = new_id()
+        used.add(candidate)
+        return candidate
     # Match equivalent nodes and canonical source URLs; rewrite candidate references.
     node_map = {}
     by_label = {x['label'].casefold(): x['id'] for x in content['nodes']}
@@ -77,24 +84,26 @@ def merge_expansion(row, generated, anchor_id):
             continue
         if len(content['nodes']) + len(delta['nodes']) >= 80:
             continue
-        if node['id'] in used_nodes:
-            raise APIError(502, 'UPSTREAM_ERROR', '模型节点 ID 冲突')
-        node_map[node['id']] = node['id']
-        delta['nodes'].append(deepcopy(node))
-        used_nodes.add(node['id'])
-        by_label[node['label'].casefold()] = node['id']
+        added = deepcopy(node)
+        added['id'] = unique_id(node['id'], used_nodes)
+        node_map[node['id']] = added['id']
+        delta['nodes'].append(added)
+        by_label[node['label'].casefold()] = added['id']
     # A completely duplicate candidate is a no-op.
     if not delta['nodes']:
         return delta
     source_map = {}
     by_url = {x['url']: x['id'] for x in content['sources']}
+    used_sources = {x['id'] for x in content['sources']}
     for source in generated['sources']:
-        source_map[source['id']] = by_url.get(source['url'], source['id'])
-        if source['url'] not in by_url:
-            if any(x['id'] == source['id'] for x in content['sources'] + delta['sources']):
-                raise APIError(502, 'UPSTREAM_ERROR', '模型来源 ID 冲突')
-            delta['sources'].append(deepcopy(source))
-            by_url[source['url']] = source['id']
+        if source['url'] in by_url:
+            source_map[source['id']] = by_url[source['url']]
+            continue
+        added = deepcopy(source)
+        added['id'] = unique_id(source['id'], used_sources)
+        source_map[source['id']] = added['id']
+        delta['sources'].append(added)
+        by_url[source['url']] = added['id']
     for node in delta['nodes']:
         node['source_ids'] = list(dict.fromkeys(source_map[x] for x in node['source_ids']))
     edge_ids = {x['id'] for x in content['edges']}
@@ -102,23 +111,21 @@ def merge_expansion(row, generated, anchor_id):
     available = used_nodes
     for candidate in generated['edges']:
         edge = deepcopy(candidate)
-        edge['source_node_id'] = node_map.get(edge['source_node_id'], edge['source_node_id'])
-        edge['target_node_id'] = node_map.get(edge['target_node_id'], edge['target_node_id'])
+        edge['source_node_id'] = node_map.get(edge['source_node_id'])
+        edge['target_node_id'] = node_map.get(edge['target_node_id'])
         if edge['source_node_id'] not in available or edge['target_node_id'] not in available:
             continue
         key = (edge['source_node_id'], edge['target_node_id'], edge['relation'])
         if key in edge_keys:
             continue
-        if edge['id'] in edge_ids:
-            raise APIError(502, 'UPSTREAM_ERROR', '模型关系 ID 冲突')
+        edge['id'] = unique_id(edge['id'], edge_ids)
         edge['source_ids'] = list(dict.fromkeys(source_map[x] for x in edge['source_ids']))
         delta['edges'].append(edge)
         edge_ids.add(edge['id'])
         edge_keys.add(key)
     # Include a transparent, unsupported navigation relation if model supplied none.
     if not any(anchor_id in (x['source_node_id'], x['target_node_id']) for x in delta['edges']):
-        from ..models import new_id
-        delta['edges'].append({'id': new_id(), 'source_node_id': anchor_id, 'target_node_id': delta['nodes'][0]['id'],
+        delta['edges'].append({'id': unique_id(new_id(), edge_ids), 'source_node_id': anchor_id, 'target_node_id': delta['nodes'][0]['id'],
                                'relation': '探索关联', 'description': '探索入口，尚无直接关系证据', 'source_ids': [], 'evidence_status': 'insufficient'})
     for kind in delta:
         content[kind].extend(delta[kind])

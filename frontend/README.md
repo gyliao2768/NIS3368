@@ -69,3 +69,11 @@ npm.cmd run test:e2e
 ```
 
 也可通过 `PLAYWRIGHT_CHANNEL=msedge` 使用已安装的 Edge。端到端测试覆盖本地演示流程和正式请求层的离线降级。
+
+## 圆球图谱与模型模式
+
+图谱画布使用圆球展示节点。点击后逐层显示已有邻居，直接关联保持清晰，较远分支逐渐淡出；支持节点拖动、缩放、关系选择和原有侧栏编辑。画布探索不调用模型；私有图谱侧栏的“展开节点”会请求后端生成新内容。
+
+后端 `AI_PROVIDER=model` 使用纯模型生成，无需搜索密钥；`AI_PROVIDER=live` 保留检索来源流程；`AI_PROVIDER=demo` 使用离线样例。在后端私有环境文件设置 `LLM_BASE_URL`、`LLM_MODEL` 和 `LLM_API_KEY`，并让 Django 与 worker 加载相同配置。可选的 `AI_HTTP_PROXY` 可填写 HTTP 代理地址，或设置为 `environment` 读取进程的 `HTTPS_PROXY`。密钥不要写入前端环境或提交到仓库。
+
+纯模型输出不生成来源记录，内部证据状态保持 `insufficient`。扩展合并会对重复 ID 重新编号并同步引用；中断的纯模型生成任务会按模型超时配置提前恢复为失败状态。

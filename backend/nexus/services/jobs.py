@@ -1,7 +1,7 @@
 """Durable SQLite task queue. Run with `manage.py runworker` independently of HTTP."""
 from datetime import timedelta
 from django.conf import settings
-from django.db import transaction
+from django.db import transaction, models
 from django.utils import timezone
 from ..http import APIError
 from ..models import Job, Graph, Snapshot, Repository
@@ -94,9 +94,15 @@ def finish(job, result):
 
 
 def recover_stale():
-    cutoff = timezone.now() - timedelta(seconds=settings.JOB_TIMEOUT_SECONDS)
+    now = timezone.now()
+    cutoff = now - timedelta(seconds=settings.JOB_TIMEOUT_SECONDS)
+    stale = models.Q(updated_at__lt=cutoff)
+    if settings.AI_PROVIDER == 'model':
+        # One model request needs no multi-topic/search timeout allowance.
+        model_cutoff = now - timedelta(seconds=min(settings.JOB_TIMEOUT_SECONDS, settings.AI_TIMEOUT * 2 + 30))
+        stale |= models.Q(type='generate_graph', updated_at__lt=model_cutoff)
     with transaction.atomic():
-        for row in Job.objects.filter(status='running', updated_at__lt=cutoff):
+        for row in Job.objects.filter(stale, status='running'):
             row.status, row.finished_at, row.updated_at = 'failed', timezone.now(), timezone.now()
             row.error = APIError(503, 'SERVICE_UNAVAILABLE', '任务执行中断，请使用新幂等键重试').payload(row.request_id)
             row.save()
