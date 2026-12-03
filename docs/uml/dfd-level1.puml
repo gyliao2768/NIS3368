@@ -1,0 +1,94 @@
+@startuml
+title NEXUS 一层数据流图（EE1–EE5、P1–P8、DS1–DS7）
+
+left to right direction
+hide stereotype
+
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam usecase {
+  BorderColor #155E6B
+  BackgroundColor #EDF4F6
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #155E6B
+}
+skinparam rectangle {
+  BorderStyle<<trust>> dashed
+  BorderColor<<trust>> #B3541E
+}
+skinparam nodesep 12
+skinparam ranksep 25
+
+actor "访客 / 普通用户\nEE1" as EE1 #F2F2F2
+actor "管理员\nEE2" as EE2 #D9D2E9
+actor "大模型 API\nEE3" as EE3 #F8CBAD
+actor "搜索 API / RSS\nEE4" as EE4 #F8CBAD
+actor "目标网页\nEE5" as EE5 #F8CBAD
+database "浏览器 localStorage\nDS7" as DS7 #D9D9D9
+
+rectangle "NEXUS 应用（信任边界）" <<trust>> {
+  usecase "Nginx 入口\nP1" as P1 #F2F2F2
+  usecase "认证与会话\nP2" as P2 #BDD7EE
+  usecase "公共图谱查询\nP3" as P3 #C6E0B4
+  usecase "私有仓库与图谱\nP4" as P4 #C6E0B4
+  usecase "AI 编排与模型护栏\nP5" as P5 #F8CBAD
+  usecase "采集与快照管线\nP6" as P6 #F8CBAD
+  usecase "管理审批与发布\nP7" as P7 #D9D2E9
+  usecase "审计服务\nP8" as P8 #D9D2E9
+
+  database "用户、会话与配额\nDS1" as DS1 #BDD7EE
+  database "公共图谱\nDS2" as DS2 #C6E0B4
+  database "私有仓库与图谱\nDS3" as DS3 #C6E0B4
+  database "请求缓存\nDS4" as DS4 #F8CBAD
+  database "快照与审批\nDS5" as DS5 #D9D2E9
+  database "审计日志\nDS6" as DS6 #D9D2E9
+}
+
+EE1 --> P1 : 登录、查询、私有图谱与生成请求（DF1/2/4/6）
+EE2 --> P1 : 管理、审批与审计指令（DF13）
+
+P1 --> P2 : 登录凭据（DF1）
+P1 --> P3 : 公共查询条件（DF2）
+P1 --> P4 : 私有图谱与生成请求（DF4/6）
+P1 --> P7 : 审批与发布指令（DF13）
+P1 --> P8 : 审计查询（DF13）
+
+P2 --> DS1 : 用户与会话记录（DF1）
+P3 --> DS2 : 公共图谱查询（DF2）
+P3 --> P1 : 公共主题与图谱数据（DF3）
+
+P4 --> DS3 : 私有图谱与节点数据（DF4）
+P4 --> P5 : 生成与展开请求与结果（DF6）
+P4 --> P1 : 私有图谱与导出数据（DF5）
+
+P5 --> DS4 : 缓存数据（DF10）
+P5 --> DS1 : 配额与预算数据（DF11）
+P5 --> EE3 : 模型上下文与响应（DF7）
+P5 --> EE4 : 搜索请求与结果（DF8）
+
+P6 --> EE4 : 采集请求与 RSS 摘要（DF8）
+P6 --> EE5 : 采集 URL 与网页内容（DF9）
+P6 --> P7 : 待发布快照与签名（DF12）
+
+P7 --> DS5 : 审批记录与签名（DF12）
+P7 --> DS2 : 已批准快照（DF15）
+P7 --> P8 : 审批与发布事件（DF14）
+P7 --> P6 : 采集任务（DF13）
+
+P8 --> DS6 : 审计日志（DF14）
+
+P1 --> EE1 : 公共与私有图谱（DF3/DF5）
+
+EE1 --> DS7 : 浏览历史（DF16）
+DS7 --> EE1 : 浏览历史（DF16）
+legend bottom
+  <color:#BDD7EE>■</color> 登录与会话　<color:#C6E0B4>■</color> 公共与私有图谱　<color:#F8CBAD>■</color> 模型与外部服务　<color:#D9D2E9>■</color> 审批与审计　<color:#D9D9D9>■</color> 本地历史
+endlegend
+
+P5 -[hidden]right- EE3
+EE3 -[hidden]down- EE4
+EE4 -[hidden]down- EE5
+P8 -[hidden]down- DS6
+@enduml

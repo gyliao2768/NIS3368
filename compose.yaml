@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      DATABASE_PATH: /data/nexus.sqlite3
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - nexus-data:/data
+    restart: unless-stopped
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: python manage.py runworker
+    env_file: backend/.env
+    environment:
+      DATABASE_PATH: /data/nexus.sqlite3
+    volumes:
+      - nexus-data:/data
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  nexus-data:

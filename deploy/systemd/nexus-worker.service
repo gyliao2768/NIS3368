@@ -1,0 +1,23 @@
+[Unit]
+Description=NEXUS durable task worker
+After=network-online.target nexus-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+WorkingDirectory=/srv/nexus/backend
+EnvironmentFile=/etc/nexus.env
+ExecStart=/srv/nexus/.venv/bin/python manage.py runworker
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/nexus/backend
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
