@@ -1,0 +1,23 @@
+[Unit]
+Description=NEXUS Django API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+WorkingDirectory=/srv/nexus/backend
+EnvironmentFile=/etc/nexus.env
+ExecStart=/srv/nexus/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 1 --threads 4 --timeout 180 --access-logfile -
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/nexus/backend
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
