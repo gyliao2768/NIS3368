@@ -1,7 +1,7 @@
 import { Atom, Binary, BookOpen, Layers3, Orbit, Zap } from 'lucide-react'
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { topicPath } from '../../app/paths'
+import { presetCovers } from '../../features/topics/presetCovers'
 import type { TopicCard as Topic } from '../../types/api'
 import { formatDate, webUrl } from '../../utils/content'
 
@@ -10,17 +10,17 @@ export const categoryLabels: Record<string, string> = {
   energy: '能源', computing: '计算', space: '航天', materials: '材料', physics: '物理',
 }
 const icons = { science: Atom, technology: Binary, energy: Zap, computing: Binary, space: Orbit, materials: Layers3, physics: Atom }
-const atlas: Record<string, [string, string]> = {
-  fusion: ['0%', '0%'], chips: ['100%', '0%'], space: ['0%', '50%'],
-  materials: ['100%', '50%'], sodium: ['0%', '100%'], quantum: ['100%', '100%'],
+const categoryArt: Record<string, string> = {
+  energy: 'sodium', computing: 'chips', technology: 'chips',
+  space: 'space', materials: 'materials', physics: 'quantum', science: 'quantum',
 }
-const categoryArt: Record<string, string> = { energy: 'sodium', computing: 'chips', space: 'space', materials: 'materials', physics: 'quantum' }
 
 export function TopicCover({ topic }: { topic: Topic }) {
-  const url = webUrl(topic.cover_url)
-  const position = atlas[topic.slug] ?? atlas[categoryArt[topic.category]]
+  const presetCover = presetCovers.get(topic.slug)
+  const url = topic.cover_url !== presetCover ? webUrl(topic.cover_url) : undefined
+  const artwork = presetCovers.has(topic.slug) ? topic.slug : categoryArt[topic.category]
   return <span className={`topic-cover theme-${topic.category}`} aria-hidden="true">
-    {position && <span className="cover-atlas" style={{ '--image-x': position[0], '--image-y': position[1] } as CSSProperties} />}
+    {artwork && <img src={`${import.meta.env.BASE_URL}images/topics/${artwork}.webp`} loading="lazy" alt="" />}
     {url && <img src={url} key={url} loading="lazy" referrerPolicy="no-referrer" alt="" onError={event => { event.currentTarget.hidden = true }} />}
   </span>
 }
