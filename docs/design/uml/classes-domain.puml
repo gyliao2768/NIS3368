@@ -1,0 +1,84 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+title 图 3-1 领域与权限模型类图
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+
+package "backend/nexus/models.py" {
+  class User {
+    id : CharField
+    username : CharField
+    password : CharField
+    is_active : BooleanField
+    is_staff / is_superuser : BooleanField
+    --
+    role : user | admin
+  }
+  class Repository {
+    id : CharField
+    owner : FK
+    name : CharField
+    created_at : DateTimeField
+  }
+  class Graph {
+    id : CharField
+    repository : FK
+    topic_id / snapshot_id : CharField?
+    title / summary / tags
+    content : JSONField
+    version : PositiveIntegerField
+  }
+  class Snapshot {
+    id : CharField
+    status / mode
+    schema_version : PositiveIntegerField
+    content_digest : CharField
+    base_snapshot : FK?
+    generated_at / updated_at
+    approved_at / published_at
+  }
+  class Topic {
+    id : CharField
+    topic_id : CharField
+    snapshot : FK
+    slug / title / summary / category
+    tags / cover_url
+    content : JSONField
+  }
+  class Approval {
+    snapshot : PK, OneToOne
+    approver : FK
+    digest / signature
+    approved_at : DateTimeField
+  }
+  class Job {
+    id : CharField
+    owner : FK
+    type / status / stage
+    payload / result / error : JSONField
+    request_id : CharField
+  }
+  class AuditLog {
+    id : CharField
+    actor_id / resource_id
+    action / result / request_id
+    previous_signature / signature
+  }
+}
+User "1" -- "0..*" Repository : owner
+Repository "1" *-- "0..*" Graph : repository
+Snapshot "1" *-- "0..*" Topic : snapshot
+Snapshot "1" -- "0..1" Approval : snapshot
+User "1" -- "0..*" Approval : approver
+User "1" -- "0..*" Job : owner
+Snapshot "0..*" --> "0..1" Snapshot : base_snapshot
+Graph ..> Topic : 来源 topic_id
+Graph ..> Snapshot : 来源 snapshot_id
+AuditLog ..> User : actor_id 文本
+note bottom of Graph
+  虚线为来源或身份标识，数据库不通过外键约束这些字段。
+  私有副本的数据由自身 content 保存。
+end note
+@enduml

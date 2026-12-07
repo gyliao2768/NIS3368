@@ -1,0 +1,48 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+title 图 2-1 NEXUS 系统组件
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam ArrowColor #455B78
+
+package "浏览器 / React + TypeScript" #EFF6FF {
+  component "路由、页面与交互\napp / pages / features" as UI
+  component "接口适配与会话\nservices/api / AuthProvider" as Client
+  component "离线公共样例与浏览器模拟\nservices/demo/catalog.ts / server.ts" as Demo
+  UI --> Client : 查询、写操作与任务轮询
+  Client ..> Demo : 公共快照降级 / 演示模式
+}
+package "Django 应用" #EEF8F4 {
+  component "路由、会话与请求边界\nconfig/urls.py / middleware.py\nhttp.py / sessions.py" as Entry
+  component "业务视图与数据协议\nviews.py / schemas.py / serialization.py" as Views
+  component "私有图谱与公共快照\nservices/graphs.py / snapshots.py" as Business
+  component "持久任务队列\nservices/jobs.py" as Jobs
+  component "AI 编排、来源策略与预算\nservices/ai.py / url_policy.py / budget.py" as AI
+  component "审计\nservices/audit.py" as Audit
+  component "Django ORM\nnexus/models.py" as ORM
+  Entry --> Views
+  Entry --> ORM : 会话、计数、幂等
+  Views --> Business
+  Views --> Jobs : 任务入队
+  Views --> AI : 同步展开
+  Views --> ORM : 公共查询、任务与管理状态
+  Business --> Audit
+  Business --> ORM
+  Jobs --> Business
+  Jobs --> AI : 异步生成与采集
+  Jobs --> Audit
+  Jobs --> ORM
+  AI --> ORM : 缓存、预算与依赖状态
+  Audit --> ORM
+}
+component "独立 worker\nmanage.py runworker" as Worker #FFF5E8
+database "SQLite" as DB
+cloud "搜索服务、兼容模型 API、\n允许采集的网页" as Upstream
+
+Client --> Entry : 同源 /api
+Worker --> Jobs : 领取与执行任务
+ORM --> DB
+AI --> Upstream : 按模式访问外部服务
+@enduml

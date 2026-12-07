@@ -1,0 +1,51 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+title 图 3-2 图谱 JSON 数据类图
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+
+package "backend/nexus/schemas.py" {
+  class GraphContent <<Pydantic>> {
+    nodes : Node[]
+    edges : Edge[]
+    sources : Source[]
+  }
+  class Node <<Pydantic>> {
+    id / label / category
+    description
+    source_ids : ID[]
+    evidence_status
+  }
+  class Edge <<Pydantic>> {
+    id
+    source_node_id / target_node_id
+    relation / description
+    source_ids : ID[]
+    evidence_status
+  }
+  class Source <<Pydantic>> {
+    id / url / title / publisher
+    published_at / fetched_at
+    excerpt
+  }
+}
+class Topic <<Django ORM>>
+class Graph <<Django ORM>>
+
+Topic ..> GraphContent : content JSONField
+Graph ..> GraphContent : content JSONField
+GraphContent "1" *-- "0..80" Node
+GraphContent "1" *-- "0..640" Edge
+GraphContent "1" *-- "0..100" Source
+Edge ..> Node : 起点和终点 ID
+Edge ..> Source : 来源 ID
+Node ..> Source : 来源 ID
+
+note bottom of GraphContent
+  关系端点和证据引用限定在同一图谱。
+  supported 至少引用一个来源。
+  草稿与生成结果另要求至少 1 个节点。
+end note
+@enduml

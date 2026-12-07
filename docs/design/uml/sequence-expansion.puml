@@ -1,0 +1,38 @@
+@startuml
+title 图 4-3 节点展开的版本校验与增量提交
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+autonumber
+participant "ExplorePage\ngraphsApi" as UI
+participant "Django API\nviews.expand_graph" as API
+participant "AI 编排\nservices/ai.py" as AI
+participant "图谱服务\nservices/graphs.py" as Graphs
+database "SQLite" as DB
+
+UI -> API : POST /api/graphs/expand\ngraph_id / node_id / expected_version + 幂等键
+API -> Graphs : 验证本人图谱及节点
+API -> DB : 读取或登记幂等请求
+alt 已有完成结果
+  API --> UI : 重放原响应
+else 新请求
+  API -> Graphs : 检查版本与容量
+  API -> AI : 事务外生成候选图谱
+  AI --> API : 校验后的候选
+  group 事务内再次校验并提交
+    API -> Graphs : 重新读取本人图谱并校验版本
+    Graphs -> Graphs : 节点与来源去重，重映射证据与端点
+    alt 有新增节点且校验通过
+      Graphs -> DB : 保存完整内容，版本 +1
+    else 候选完全重复
+      Graphs --> API : 空增量，版本保持
+    end
+    API -> DB : 保存可重放的响应
+  end
+  API --> UI : 200 GraphDelta
+end
+UI -> UI : 版本连续则合并，缺少中间版本则重读
+note over API, DB
+  归属失败返回 404。版本或容量冲突返回 409。
+  生成和校验失败保留原图谱。
+end note
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+title 图 4-1 登录、会话恢复与写操作保护
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+autonumber
+actor 用户 as User
+participant "React / AuthProvider\nservices/api/client.ts" as UI
+participant "Django views.py\nhttp.endpoint" as App
+participant "Django Auth / CSRF\nSessionStore" as Auth
+database "SQLite" as DB
+
+User -> UI : 提交用户名和密码
+UI -> App : POST /api/auth/login
+App -> App : 校验同源、登录限流与输入
+alt 来源、限额或格式未通过
+  App --> UI : 403 / 429 / 422
+else 进入认证
+  App -> Auth : authenticate()
+  Auth -> DB : ORM 读取用户
+  Auth -> Auth : 校验密码哈希与账号状态
+  alt 登录通过
+    App -> Auth : 刷新旧会话、建立登录会话、轮换 CSRF
+    Auth -> DB : 保存会话键摘要与到期时间
+    App --> UI : 200 + nexus_session Cookie + csrf_token
+    UI -> App : GET /api/auth/me（初始化或刷新）
+    App --> UI : 用户角色、CSRF Token 与有效期
+    UI -> App : 私有或管理写请求（Cookie + X-CSRF-Token）
+    App -> Auth : 校验会话、角色、CSRF 与同源
+    alt 授权通过
+      App -> App : 业务视图校验对象归属或状态
+    else 会话或权限不满足
+      App --> UI : 401 / 403
+    end
+  else 凭据无效
+    App --> UI : 401 INVALID_CREDENTIALS
+  end
+end
+@enduml

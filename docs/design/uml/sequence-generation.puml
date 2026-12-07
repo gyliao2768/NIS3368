@@ -1,0 +1,48 @@
+@startuml
+title 图 4-2 私有图谱生成与任务轮询
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+autonumber
+actor "仓库所有者" as User
+participant "RepositoryPage\nGenerateGraphForm" as UI
+participant "Django API\nviews.py / http.py" as API
+database "SQLite\nJob / Graph / Cache" as DB
+participant "runworker\nservices/jobs.py" as Worker
+participant "AI 编排\nservices/ai.py" as AI
+participant "搜索 / 模型" as Upstream
+
+User -> UI : 输入主题和可选来源
+UI -> API : POST /api/graphs/generate
+API -> API : 认证、CSRF、仓库归属、输入与幂等
+alt 受理通过
+  API -> DB : 创建 queued 任务并保存幂等结果
+  API --> UI : 202 job_id / status_url
+  par worker 执行
+    Worker -> DB : 原子领取任务，置为 running
+    Worker -> DB : 复核所有者及仓库
+    Worker -> AI : generate(..., stage=...)
+    AI -> DB : 读取缓存，按需预留预算
+    alt live 模式且缓存未命中
+      AI -> Upstream : 检索允许来源并调用模型
+    else model 模式且缓存未命中
+      AI -> Upstream : 仅调用模型
+    else demo 或缓存命中
+      AI -> AI : 使用样例或缓存数据
+    end
+    AI --> Worker : 已校验图谱或业务错误
+    alt 生成成功
+      Worker -> DB : 同一事务保存 Graph 并标记 succeeded
+    else 生成失败
+      Worker -> DB : 标记 failed，保存结构化错误
+    end
+  else 浏览器跟踪
+    loop 任务未结束
+      UI -> API : GET /api/jobs/{job_id}
+      API -> DB : 按任务 ID 和当前用户查询
+      API --> UI : 实际状态、阶段或结果
+    end
+  end
+else 受理失败
+  API --> UI : 统一错误响应
+end
+@enduml

@@ -1,0 +1,32 @@
+@startuml
+title 图 4-4 公共快照审批、发布与回滚
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+autonumber
+actor 管理员 as Admin
+participant "AdminPage / SnapshotPanel" as UI
+participant "views.py\n管理员权限与 CSRF" as API
+participant "services/snapshots.py\nservices/audit.py" as Service
+database "SQLite" as DB
+
+Admin -> UI : 预览候选快照
+UI -> API : GET /api/admin/snapshots/{id}
+API --> UI : 草稿摘要、主题与当前公开版本
+UI -> API : POST /approve（expected_digest）
+API -> Service : 校验管理员、草稿状态和内容
+Service -> DB : 保存审批凭据与审计，状态设为 approved
+API --> UI : 已审批快照
+
+UI -> API : POST /publish 或 /rollback\n携带 expected_active_snapshot_id
+API -> Service : 检查目标状态、内容及审批凭据
+alt 当前公开版本或审批凭据不匹配
+  API --> UI : 409，提示刷新
+else 校验通过
+  group 同一次数据库事务
+    Service -> DB : 将原 published 快照归档（若存在）
+    Service -> DB : 目标切换为 published
+    Service -> DB : 追加发布或回滚审计
+  end
+  API --> UI : 当前公开 ID 与上一公开 ID
+end
+@enduml
