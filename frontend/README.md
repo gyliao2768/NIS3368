@@ -42,7 +42,7 @@ npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 打开 `http://127.0.0.1:5173`。浏览器请求同源 `/api`，由 Vite 代理至 `http://127.0.0.1:8000`。如果 Django 使用其他端口，在启动 Vite 前通过 `NEXUS_API_TARGET` 指定目标。Vite 保留原始 Host，供 Django 校验登录和写请求的 Origin。
 
-1. 用 `localadmin` 登录，在管理后台启动采集，等待任务生成草稿，审批后发布。首次发布前公共首页为空，`/api/health` 返回 `degraded`。发布成功后首页出现主题。
+1. 用 `localadmin` 登录，进入「管理后台 → 快照管理」，点击「启动采集」。worker 创建草稿后，开发前端会自动整理为 9 个默认主题。等草稿出现后可以编辑主题，再审批和发布。首次发布前公共首页为空，`/api/health` 返回 `degraded`。发布后可在「发现」页查看主题及各自的封面。
 2. 退出后用 `localuser` 登录，打开公共主题，将图谱复制到本人仓库。展开节点并编辑标题，刷新核对保存结果，再导出 JSON。
 3. 在仓库提交一个生成任务。任务完成后打开图谱。一直显示等待处理时，检查 worker 与 Django 的 `DATABASE_PATH`。
 

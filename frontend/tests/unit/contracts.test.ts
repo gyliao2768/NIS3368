@@ -28,8 +28,18 @@ describe('front-end contract helpers', () => {
     expect(checkDraftGraph(fixture).nodes).toHaveLength(8)
     const wrong = { ...fixture, edges: [{ ...fixture.edges[0], source_node_id: 'absent' }] }
     expect(() => checkDraftGraph(wrong)).toThrow('关系')
-    const withoutEvidence = { ...fixture, nodes: [{ ...fixture.nodes[0], source_ids: [] }], edges: [] }
+    const withoutEvidence = { ...fixture, nodes: [{ ...fixture.nodes[0], evidence_status: 'supported', source_ids: [] }], edges: [] }
     expect(() => checkDraftGraph(withoutEvidence)).toThrow('节点')
     expect(validateTags(parseTags('部署, 能源，部署'))).toEqual(['部署', '能源'])
+  })
+
+  it('accepts every topic preset as a draft graph with an HTTPS cover', () => {
+    for (const { topic, graph } of offlineCatalog) {
+      expect(webUrl(topic.cover_url, true)).toBeTruthy()
+      expect(checkDraftGraph(graph).nodes.length).toBeGreaterThan(0)
+    }
+    const business = offlineCatalog.find(({ topic }) => topic.slug === 'business')!
+    expect(business.graph.sources).toEqual([])
+    expect([...business.graph.nodes, ...business.graph.edges].every(item => item.evidence_status === 'insufficient')).toBe(true)
   })
 })

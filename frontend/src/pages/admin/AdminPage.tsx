@@ -6,16 +6,18 @@ import { useAuth } from '../../features/auth/AuthProvider'
 import { JobProgress } from '../../features/graph/JobProgress'
 import { useTrackedJob } from '../../features/graph/useTrackedJob'
 import { adminApi } from '../../services/api/admin'
-import { ApiError } from '../../services/api/client'
+import { ApiError, isDemo } from '../../services/api/client'
 import { jobsApi } from '../../services/api/jobs'
 import type { JobStage, RefreshInput } from '../../types/api'
 import { formatDate } from '../../utils/content'
 import { AuditPanel } from './AuditPanel'
+import { importCollectedPresets } from './importCollectedPresets'
 import { SnapshotPanel } from './SnapshotPanel'
 
 const healthLabels = { ok: '正常', degraded: '降级', unknown: '暂无记录' }
 const collectStages: JobStage[] = ['collecting', 'processing', 'validating']
 const cloneStages: JobStage[] = ['cloning', 'validating']
+const prepareLocalDraft = import.meta.env.DEV && !isDemo
 
 export function AdminPage() {
   const owner = useAuth().session!.user.id
@@ -25,19 +27,34 @@ export function AdminPage() {
   const [refreshMode, setRefreshMode] = useState<RefreshInput['mode'] | null>(null)
   const status = useResource(`status:${revision}`, adminApi.status)
   const health = useResource(`health:${revision}`, adminApi.health)
-  const task = useTrackedJob(owner, 'refresh_snapshot')
+  const task = useTrackedJob(owner, 'refresh_snapshot', prepareLocalDraft)
+  const { forget } = task
   const action = useAction()
   const idempotency = useIdempotency()
   const result = task.job?.status === 'succeeded' && task.job.result && 'snapshot_id' in task.job.result ? task.job.result.snapshot_id : null
+  const [prepared, setPrepared] = useState<string | null>(null)
+  const [importFailure, setImportFailure] = useState<unknown>()
+  const [importAttempt, retryImport] = useState(0)
+  const preparing = Boolean(prepareLocalDraft && result && prepared !== result)
+  const busy = action.pending || task.running || preparing
   const changed = () => setRevision(value => value + 1)
 
   useEffect(() => {
-    if (result) {
-      setSelected(result)
+    if (!result) return
+    let active = true
+    setImportFailure(undefined)
+    async function finish(snapshotId: string) {
+      if (prepareLocalDraft) await importCollectedPresets(snapshotId)
+      if (!active) return
+      forget()
+      setPrepared(snapshotId)
+      setSelected(snapshotId)
       setTab('snapshots')
       setRevision(value => value + 1)
     }
-  }, [result])
+    void finish(result).catch(error => { if (active) setImportFailure(error) })
+    return () => { active = false }
+  }, [result, forget, importAttempt])
 
   const reportedStage = task.job?.stage
   useEffect(() => {
@@ -99,21 +116,23 @@ export function AdminPage() {
     <section className="side-panel refresh-panel">
       <div className="section-heading"><div><h2>生成公共草稿</h2><p>采集新资料，或复制当前公开版本继续编辑。</p></div>
         <div className="page-actions">
-          <button className="button" disabled={!status.data?.active_snapshot_id || action.pending || task.running} onClick={() => refresh('clone')}><Layers size={16} />复制当前快照</button>
-          <button className="button primary" disabled={action.pending || task.running} onClick={() => refresh('collect')}><RefreshCw size={16} />启动采集</button>
+          <button className="button" disabled={!status.data?.active_snapshot_id || busy} onClick={() => refresh('clone')}><Layers size={16} />复制当前快照</button>
+          <button className="button primary" disabled={busy} onClick={() => refresh('collect')}><RefreshCw size={16} />启动采集</button>
         </div>
       </div>
       <ErrorNotice error={action.error} />
-      {task.id && <JobProgress job={task.job} stages={stages} />}
+      {task.id && !preparing && <JobProgress job={task.job} stages={stages} />}
+      {preparing && !importFailure && <Loading>正在整理采集草稿…</Loading>}
+      {preparing && <ErrorNotice error={importFailure} retry={() => retryImport(value => value + 1)} />}
       <ErrorNotice error={task.error} retry={task.retry} />
-      {(task.error || task.job?.status === 'failed' || result) && <button className="button small" onClick={task.dismiss}>关闭任务提示</button>}
+      {!preparing && (task.error || task.job?.status === 'failed' || result) && <button className="button small" onClick={task.dismiss}>关闭任务提示</button>}
     </section>
     <nav className="admin-tabs" aria-label="管理视图">
       <button className="filter-chip" aria-pressed={tab === 'snapshots'} onClick={() => setTab('snapshots')}><FileClock size={16} />快照管理</button>
       <button className="filter-chip" aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}><FileSearch size={16} />审计记录</button>
     </nav>
     {tab === 'snapshots'
-      ? <SnapshotPanel selected={selected} select={setSelected} revision={revision} categories={status.data?.categories ?? []} onChanged={changed} />
+      ? !preparing && <SnapshotPanel selected={selected} select={setSelected} revision={revision} categories={status.data?.categories ?? []} onChanged={changed} />
       : <AuditPanel revision={revision} />}
   </div>
 }

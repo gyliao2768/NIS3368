@@ -59,7 +59,6 @@
 .topic-card:hover, .topic-card:focus-within { border-color: #ae95ec; }
 .topic-card:hover .topic-cover { transform: scale(1.04); }
 .topic-cover { position: absolute; inset: 0; display: block; overflow: hidden; background: #18213b; transition: transform .4s ease; container-type: size; }
-.cover-atlas { position: absolute; top: 50%; left: 50%; width: max(100cqw, 300cqh); height: max(calc(100cqw / 3), 100cqh); transform: translate(-50%, -50%); background: url('/images/science-editorial.png') var(--image-x) var(--image-y) / 200% 300% no-repeat; }
 .topic-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .topic-cover img[hidden] { display: none; }
 .card-shade { position: absolute; inset: 0; background: linear-gradient(0deg, #090b16 1%, #090c18ed 15%, #0a0d1c9c 43%, #0a0d1c24 76%, #0c102467); pointer-events: none; }

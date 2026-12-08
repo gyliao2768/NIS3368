@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError, isDemo } from '../../services/api/client'
 import { jobsApi } from '../../services/api/jobs'
 import type { Job, JobAccepted } from '../../types/api'
@@ -16,13 +16,14 @@ function save(key: string, id: string | null) {
   }
 }
 
-export function useTrackedJob(owner: string, kind: Job['type']) {
+export function useTrackedJob(owner: string, kind: Job['type'], retainSuccess = false) {
   const storageKey = `nexus-job:${isDemo ? 'demo' : 'live'}:${owner}:${kind}`
   const [tracked, setTracked] = useState(() => ({ key: storageKey, id: stored(storageKey), delay: 0 }))
   const [result, setResult] = useState<{ id: string; job?: Job; error?: unknown } | null>(null)
   const [revision, retry] = useState(0)
   const id = tracked.key === storageKey ? tracked.id : null
   const state = result?.id === id ? result : null
+  const forget = useCallback(() => save(storageKey, null), [storageKey])
 
   useEffect(() => {
     if (tracked.key !== storageKey) setTracked({ key: storageKey, id: stored(storageKey), delay: 0 })
@@ -39,8 +40,9 @@ export function useTrackedJob(owner: string, kind: Job['type']) {
         if (controller.signal.aborted) return
         if (job.type !== kind) throw new Error('任务类型与当前页面不一致。')
         setResult({ id, job })
-        if (job.status === 'succeeded' || job.status === 'failed') save(storageKey, null)
-        else timer = setTimeout(() => void poll(), Math.max(250, job.poll_after_ms ?? 1500))
+        if (job.status === 'succeeded' || job.status === 'failed') {
+          if (job.status === 'failed' || !retainSuccess) save(storageKey, null)
+        } else timer = setTimeout(() => void poll(), Math.max(250, job.poll_after_ms ?? 1500))
       } catch (error) {
         if (controller.signal.aborted) return
         setResult(previous => ({ id, job: previous?.id === id ? previous.job : undefined, error }))
@@ -49,7 +51,7 @@ export function useTrackedJob(owner: string, kind: Job['type']) {
     }
     timer = setTimeout(() => void poll(), tracked.delay)
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [id, kind, revision, storageKey, tracked.delay])
+  }, [id, kind, retainSuccess, revision, storageKey, tracked.delay])
 
   function start(accepted: Pick<JobAccepted, 'job_id' | 'poll_after_ms'>) {
     save(storageKey, accepted.job_id)
@@ -66,6 +68,7 @@ export function useTrackedJob(owner: string, kind: Job['type']) {
 
   return {
     id, job: state?.job, error: state?.error, start, dismiss, retry: () => retry(value => value + 1),
+    forget,
     running: Boolean(id && state?.job?.status !== 'succeeded' && state?.job?.status !== 'failed'),
   }
 }
