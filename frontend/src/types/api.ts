@@ -37,6 +37,7 @@ export interface Repository {
 }
 
 export interface TopicCard {
+  submission_origin?: { submission_id: string; author: PublicAuthor }
   id: string
   slug: string
   title: string
@@ -66,6 +67,7 @@ export interface Recommendations {
 }
 
 export interface GraphCard {
+  fork_origin?: ForkOrigin | null
   id: string
   repository_id: string
   topic_id: string | null
@@ -123,6 +125,8 @@ type GraphIdentity =
   | { mode: 'live'; topic_id: string | null; snapshot_id: string | null; graph_id: string; repository_id: string; version: number }
 
 export type GraphResponse = GraphContent & GraphIdentity & {
+  fork_origin?: ForkOrigin | null
+  submission_origin?: { submission_id: string; author: PublicAuthor }
   title: string
   summary: string
   tags: string[]
@@ -132,6 +136,40 @@ export type GraphResponse = GraphContent & GraphIdentity & {
 
 export type PrivateGraph = Extract<GraphResponse, { mode: 'live' }>
 export type PublicGraph = Extract<GraphResponse, { mode: 'snapshot' }>
+
+export type ForkOrigin =
+  | { kind: 'official'; topic_id: string; snapshot_id: string }
+  | { kind: 'community'; publication_id: string; publication_version: number; title: string; author: PublicAuthor }
+
+export interface PublicAuthor { id: string; username: string }
+export type SubmissionStatus = 'pending' | 'changes_requested' | 'approved' | 'rejected' | 'included'
+export interface PublicationSubmission {
+  id: string
+  submitter: PublicAuthor
+  source_graph_id?: string | null
+  source_version: number
+  payload: {
+    title: string
+    summary: string
+    tags: string[]
+    category: string
+    cover_url: string | null
+    graph: GraphContent
+    attribution: ForkOrigin | null
+    generated_at: DateTime
+    author: PublicAuthor
+  }
+  digest: string
+  status: SubmissionStatus
+  review_comment: string
+  reviewed_by: PublicAuthor | null
+  submitted_at: DateTime
+  reviewed_at: DateTime | null
+  included_snapshot_id: string | null
+  included_topic_id: string | null
+  included_snapshot_status: SnapshotStatus | null
+  imported_from_legacy: boolean
+}
 
 export interface GraphDelta extends GraphContent {
   graph_id: string

@@ -208,7 +208,7 @@ class AvailabilityAndBudget(APICase):
         graph = self.copy()
         row = Graph.objects.get(pk=graph['graph_id'])
         template = graph['nodes'][0]
-        row.content = {'nodes': [{**template, 'id': str(i), 'label': f'node {i}'} for i in range(80)], 'edges': [], 'sources': []}
+        row.content = {'nodes': [{**template, 'id': str(i), 'label': f'node {i}'} for i in range(50)], 'edges': [], 'sources': []}
         row.save()
         with patch('nexus.services.ai.generate') as provider:
             response = self.send('POST', '/api/graphs/expand', {'graph_id': row.id, 'node_id': '0', 'expected_version': 1}, key=str(uuid.uuid4()))

@@ -1,5 +1,7 @@
 # NEXUS 前后端接口文档
 
+当前公共广场方案：用户投稿、管理员逐项审核、纳入候选快照、审批发布。原 29 个接口继续复用，新增 5 条投稿路由，并在 `/api/admin/snapshots` 增加创建空白草稿的 POST。完整请求、响应、状态与迁移规则见[投稿审核接口](submissions.md)。上一版 11 个社区直接发布接口已停用，不能绕过审核。
+
 ## 1. 接口索引
 
 | 编号 | 方法与路径 | 功能 | 权限 |
@@ -979,7 +981,7 @@ type GraphOperation =
 ```
 
 - 快照图谱的 `mode` 为 `snapshot`，`topic_id` 和 `snapshot_id` 有值。`graph_id`、`repository_id`、`version` 为 `null`。私有图谱的 `mode` 为 `live`，这三个字段有值。复制得到的私有图谱保留来源主题和快照 ID，新生成图谱的 `topic_id` 和 `snapshot_id` 为 `null`。
-- 节点、边和来源的 ID 分别在各自图谱内唯一。边的端点必须存在，`source_ids` 去重并引用本图谱中的来源。`supported` 至少引用一个来源，`insufficient` 可没有来源。完整图谱返回所有被引用的来源。单张图谱最多 80 个节点。标题、摘要、关系说明和来源文本按文本或经净化的 Markdown 渲染，原文链接使用 HTTP(S)。
+- 节点、边和来源的 ID 分别在各自图谱内唯一。边的端点必须存在，`source_ids` 去重并引用本图谱中的来源。`supported` 至少引用一个来源，`insufficient` 可没有来源。完整图谱返回所有被引用的来源。单张图谱最多 50 个节点。标题、摘要、关系说明和来源文本按文本或经净化的 Markdown 渲染，原文链接使用 HTTP(S)。
 - `set_metadata` 至少传一个字段。图谱或主题标题为 1–100 字，摘要为 0–2,000 字，标签最多 12 个，每项 1–30 字并去重。节点名称为 1–100 字，节点分类为 1–40 字，节点描述和边说明为 0–2,000 字，关系名为 1–80 字。编辑时新增或替换边和节点需提交完整的 `Node` 或 `Edge`。
 
 ### 3.6 任务、快照和审计数据
@@ -1016,7 +1018,7 @@ type Job = {
 type Snapshot = {
   id: string
   status: "draft" | "approved" | "published" | "archived"
-  mode: "collect" | "clone"
+  mode: "collect" | "clone" | "manual"
   schema_version: number
   content_digest: string
   topic_count: number
@@ -1095,5 +1097,5 @@ type AdminStatus = {
 ```
 
 - `slug` 长度 1–80，允许小写字母、数字和用于连接的短横线。`category` 取自管理状态的 `categories[].id`。封面默认 `null`，提供时为至多 2,048 字符的 HTTPS URL。
-- 提供草稿 `graph` 时必须含 `nodes`、`edges`、`sources`，节点 1–80 个，图谱校验同 `3.5`。草稿来源标题为 1–300 字，发布方可空或 1–160 字，摘要为 0–2,000 字，URL 为至多 2,048 字符的 HTTP(S) 链接。
+- 提供草稿 `graph` 时必须含 `nodes`、`edges`、`sources`，节点 1–50 个，图谱校验同 `3.5`。草稿来源标题为 1–300 字，发布方可空或 1–160 字，摘要为 0–2,000 字，URL 为至多 2,048 字符的 HTTP(S) 链接。
 - 管理状态在缺少公开快照或任一依赖状态为 `degraded` 时返回 `degraded`。尚无检查记录的依赖返回 `unknown`，其 `checked_at` 为 `null`。`cache.entries` 包含过期条目，`jobs` 为全局聚合数量。

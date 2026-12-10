@@ -8,10 +8,13 @@ from ..models import Job, Graph, Snapshot, Repository
 from . import ai, snapshots
 from .audit import audit
 from .budget import check_available
+from .graphs import check_capacity
 
 
 def enqueue(user, kind, payload, request_id):
     with transaction.atomic():
+        if kind == 'generate_graph':
+            check_capacity(user)
         query = Job.objects.filter(type=kind, status__in=['queued', 'running'])
         if kind == 'generate_graph':
             query = query.filter(owner=user)
@@ -53,6 +56,7 @@ def execute(job):
                 raise APIError(404, 'RESOURCE_NOT_FOUND', '仓库不存在')
             generated = ai.generate(payload['topic'], job.owner, payload.get('source_urls', []), stage=lambda s: set_stage(job, s))
             with transaction.atomic():
+                check_capacity(job.owner)
                 row = Graph.objects.create(repository=repository, title=generated['title'], summary=generated['summary'], tags=generated['tags'], content=generated['graph'])
                 result = {'repository_id': repository.id, 'graph_id': row.id}
                 finish(job, result)

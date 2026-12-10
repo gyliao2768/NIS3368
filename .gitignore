@@ -9,3 +9,4 @@ __pycache__/
 .DS_Store
 backend/staticfiles/
 **/tmp/**
+/data/fixtures/*-import-report.json

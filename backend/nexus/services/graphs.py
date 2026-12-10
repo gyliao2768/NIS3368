@@ -1,10 +1,16 @@
 from copy import deepcopy
+from django.conf import settings
 from django.utils import timezone
 from pydantic import ValidationError
 from ..http import APIError
 from ..models import Graph, Repository, new_id
 from ..schemas import GraphContent
 from .audit import audit
+
+
+def check_capacity(user):
+    if Graph.objects.filter(repository__owner=user).count() >= settings.MAX_PRIVATE_GRAPHS:
+        raise APIError(429, 'RATE_LIMITED', '私有图谱数量已达到上限，请先删除不需要的图谱')
 
 
 def owned_repository(request, repository_id):
@@ -28,8 +34,8 @@ def check_version(row, expected):
 
 
 def validate(content):
-    if isinstance(content, dict) and isinstance(content.get('nodes'), list) and len(content['nodes']) > 80:
-        raise APIError(409, 'GRAPH_NODE_LIMIT', '单张图谱最多 80 个节点')
+    if isinstance(content, dict) and isinstance(content.get('nodes'), list) and len(content['nodes']) > 50:
+        raise APIError(409, 'GRAPH_NODE_LIMIT', '单张图谱最多 50 个节点')
     try:
         return GraphContent.model_validate(content).model_dump()
     except ValidationError:
@@ -76,13 +82,15 @@ def merge_expansion(row, generated, anchor_id):
     # Match equivalent nodes and canonical source URLs; rewrite candidate references.
     node_map = {}
     by_label = {x['label'].casefold(): x['id'] for x in content['nodes']}
+    anchor = next(node for node in content['nodes'] if node['id'] == anchor_id)
+    by_label[anchor['label'].casefold()] = anchor_id
     used_nodes = {x['id'] for x in content['nodes']}
     for node in generated['nodes']:
         existing = by_label.get(node['label'].casefold())
         if existing:
             node_map[node['id']] = existing
             continue
-        if len(content['nodes']) + len(delta['nodes']) >= 80:
+        if len(content['nodes']) + len(delta['nodes']) >= 50:
             continue
         added = deepcopy(node)
         added['id'] = unique_id(node['id'], used_nodes)

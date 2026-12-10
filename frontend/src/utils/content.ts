@@ -64,7 +64,7 @@ export function checkDraftGraph(value: unknown): GraphContent {
     throw new Error('图谱必须包含 nodes、edges 和 sources 三个数组。')
   }
   const { nodes, edges, sources } = value
-  if (nodes.length < 1 || nodes.length > 80) throw new Error('草稿图谱必须有 1–80 个节点。')
+  if (nodes.length < 1 || nodes.length > 50) throw new Error('草稿图谱必须有 1–50 个节点。')
   const nodeIds = checkIds(nodes, '节点')
   const sourceIds = checkIds(sources, '来源')
   checkIds(edges, '关系')

@@ -7,6 +7,9 @@ import { Dialog } from '../../components/common/Dialog'
 import { Empty, ErrorNotice, Loading, OfflineNotice } from '../../components/common/Feedback'
 import { useAuth } from '../../features/auth/AuthProvider'
 import { CopyGraphDialog } from '../../features/graph/CopyGraphDialog'
+import { PublishGraphDialog } from '../../features/graph/PublishGraphDialog'
+import { ForkAttribution } from '../../features/graph/ForkAttribution'
+import { submissionsEnabled } from '../../services/api/submissions'
 import { GraphCanvas, type GraphSelection } from '../../features/graph/GraphCanvas'
 import { GraphEditor, type EditorTarget } from '../../features/graph/GraphEditor'
 import { GraphSidebar } from '../../features/graph/GraphSidebar'
@@ -32,6 +35,7 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
   const [editor, setEditor] = useState<EditorTarget | null>(null)
   const [removal, setRemoval] = useState<Removal | null>(null)
   const [copy, setCopy] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const [saved, setSaved] = useState('')
   const [chosen, setChosen] = useState<GraphSelection | null>(null)
   const select = useCallback((point: GraphSelection) => setChosen(point), [])
@@ -112,6 +116,8 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
         <div className="eyebrow">{live ? <ShieldCheck size={16} /> : <Network size={16} />}{live ? '私有图谱' : '公共图谱'}</div>
         <h1>{graph.title}</h1>
         <p className="explore-summary">{graph.summary}</p>
+        {graph.mode === 'snapshot' && graph.submission_origin && <p className="muted">投稿作者：{graph.submission_origin.author.username} · 管理员审核发布</p>}
+        {live && <ForkAttribution origin={graph.fork_origin} />}
         <div className="explore-meta"><span>{graph.nodes.length} 个节点</span><span>{graph.edges.length} 条关系</span>
           {live && <span>版本 {graph.version}</span>}<span>更新于 {formatDate(graph.updated_at, true)}</span></div>
       </div>
@@ -119,6 +125,7 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
         ? <button className="button primary" onClick={() => setCopy(true)}><Copy size={16} />复制到我的仓库</button>
         : <Link to="/login" state={{ from: location.pathname + location.search }} className="button primary"><Copy size={16} />登录后复制图谱</Link>)}
       {live && <div className="page-actions">
+        <button className="button primary" disabled={write.pending || !submissionsEnabled} title={!submissionsEnabled ? '演示模式暂不支持投稿' : undefined} onClick={() => setPublishing(true)}>提交到公共广场</button>
         <button className="button" disabled={write.pending} onClick={() => edit({ kind: 'metadata' })}><Pencil size={15} />编辑图谱信息</button>
         <button className="button" onClick={() => downloadJson(graph.title, graph)}><Download size={16} />导出 JSON</button>
         <button className="icon-button danger-text" aria-label="删除图谱" title="删除图谱" disabled={write.pending} onClick={() => { write.clear(); setRemoval('graph') }}><Trash2 size={17} /></button>
@@ -126,7 +133,7 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
     </header>
     {live && <div className="graph-toolbar">
       <div>
-        <button className="button small" onClick={() => edit({ kind: 'node' })} disabled={write.pending || graph.nodes.length >= 80}><Plus size={16} />添加节点</button>
+        <button className="button small" onClick={() => edit({ kind: 'node' })} disabled={write.pending || graph.nodes.length >= 50}><Plus size={16} />添加节点</button>
         <button className="button small" onClick={() => edit({ kind: 'edge' })} disabled={write.pending || graph.nodes.length < 2}><Link2 size={15} />添加关系</button>
       </div>
       <span role="status">{write.pending ? '正在保存…' : saved || '已保存'} <GitBranch size={14} /></span>
@@ -146,8 +153,10 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
     <ErrorNotice error={rec.error} retry={rec.reload} />
     {!live && copy && <CopyGraphDialog graph={graph} onClose={() => setCopy(false)} onSnapshotChange={() => { setCopy(false); onLatest() }} />}
     {live && editor && <GraphEditor graph={graph} target={editor} onClose={() => setEditor(null)} onSave={save} pending={write.pending} error={write.error} />}
+    {graph.mode === 'live' && publishing && <PublishGraphDialog graph={graph} onClose={() => setPublishing(false)} />}
     {live && removal && <Dialog title={removal === 'graph' ? '删除私有图谱' : node ? '删除节点' : '删除关系'} pending={write.pending} onClose={() => setRemoval(null)}>
       <p>{removal === 'graph' ? `确定删除「${graph.title}」？` : node ? `删除「${node.label}」也会删除它的关联关系。` : `确定删除关系「${edge?.relation ?? ''}」？`}</p>
+      {removal === 'graph' && <p className="muted">如果已提交到公共广场，删除私有图谱不会撤回公开作品。需要停止公开时，请先到 <Link className="text-link" to="/my-submissions">投稿记录</Link> 查看。</p>}
       <ErrorNotice error={write.error} />
       <div className="dialog-actions">
         <button className="button" disabled={write.pending} onClick={() => setRemoval(null)}>取消</button>

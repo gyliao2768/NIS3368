@@ -105,6 +105,6 @@ def switch(row, expected_active_id, actor, request_id, rollback=False):
 def clone(base):
     row = Snapshot.objects.create(mode='clone', base_snapshot=base)
     for item in base.topics.all():
-        Topic.objects.create(snapshot=row, topic_id=item.topic_id, **{k: getattr(item, k) for k in ('slug', 'title', 'summary', 'category', 'tags', 'cover_url', 'content')})
+        Topic.objects.create(snapshot=row, topic_id=item.topic_id, submission_id=item.submission_id, **{k: getattr(item, k) for k in ('slug', 'title', 'summary', 'category', 'tags', 'cover_url', 'content')})
     update_digest(row)
     return row

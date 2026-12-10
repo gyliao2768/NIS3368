@@ -45,13 +45,13 @@ class ExpansionMergeTests(TestCase):
         GraphContent.model_validate(self.graph.content)
 
     def test_model_ids_do_not_accidentally_reference_original_nodes(self):
-        self.graph.content['nodes'] += [node('fill'+str(i), '填充'+str(i)) for i in range(77)]
+        self.graph.content['nodes'] += [node('fill'+str(i), '填充'+str(i)) for i in range(47)]
         self.graph.save()
         # Capacity is one node. n1 collides with an existing ID but the candidate is skipped.
         generated = {'nodes': [node('new', '新增概念'), node('n1', '被上限截断的概念')],
                      'edges': [edge('e2', 'new', 'n1')], 'sources': []}
         delta = merge_expansion(self.graph, generated, 'n2')
-        self.assertEqual(len(self.graph.content['nodes']), 80)
+        self.assertEqual(len(self.graph.content['nodes']), 50)
         self.assertFalse(any(e['id'] == 'e2' for e in delta['edges']))
         self.assertEqual(delta['edges'][0]['source_node_id'], 'n2')
         self.assertEqual(delta['edges'][0]['target_node_id'], 'new')

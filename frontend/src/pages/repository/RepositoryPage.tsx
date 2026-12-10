@@ -50,7 +50,8 @@ export function RepositoryPage() {
   return <div className="shell page">
     <header className="page-heading">
       <div><div className="eyebrow"><ShieldCheck size={16} /> 私有空间</div><h1>我的仓库</h1><p>管理保存的知识图谱，或从一个新主题开始。</p></div>
-      <button className="button primary" onClick={() => { create.clear(); openCreate(true) }}><Plus size={17} />新建仓库</button>
+      <div className="page-actions"><Link className="button" to="/my-submissions">投稿记录</Link>
+      <button className="button primary" onClick={() => { create.clear(); openCreate(true) }}><Plus size={17} />新建仓库</button></div>
     </header>
     <div className="repository-layout">
       <aside className="side-panel">

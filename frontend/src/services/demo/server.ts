@@ -184,7 +184,7 @@ function applyOperations(graph: PrivateGraph, operations: GraphOperation[]) {
         break
     }
   }
-  if (graph.nodes.length > 80) fail(409, 'GRAPH_NODE_LIMIT', '图谱已达到 80 个节点的上限。')
+  if (graph.nodes.length > 50) fail(409, 'GRAPH_NODE_LIMIT', '图谱已达到 50 个节点的上限。')
   if (graph.nodes.length) {
     try { checkDraftGraph(graph) } catch (error) { fail(422, 'INVALID_GRAPH', (error as Error).message) }
   }
@@ -194,11 +194,11 @@ function applyOperations(graph: PrivateGraph, operations: GraphOperation[]) {
 
 function expand(graph: PrivateGraph, nodeId: string): GraphDelta {
   const parent = required(graph.nodes.find(node => node.id === nodeId))
-  if (graph.nodes.length >= 80) fail(409, 'GRAPH_NODE_LIMIT', '图谱已达到 80 个节点的上限。')
+  if (graph.nodes.length >= 50) fail(409, 'GRAPH_NODE_LIMIT', '图谱已达到 50 个节点的上限。')
   const labels = ['关键概念', '实验记录', '应用场景']
     .map(label => `${parent.label} · ${label}`)
     .filter(label => !graph.nodes.some(node => node.label === label))
-    .slice(0, 80 - graph.nodes.length)
+    .slice(0, 50 - graph.nodes.length)
   const nodes: GraphNode[] = labels.map(label => ({
     id: operationId(), label, category: '待研究', description: '本地演示补充的探索分支。',
     source_ids: [], evidence_status: 'insufficient',

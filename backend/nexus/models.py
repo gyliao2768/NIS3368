@@ -61,6 +61,7 @@ class Topic(models.Model):
     tags = models.JSONField(default=list)
     cover_url = models.URLField(max_length=2048, null=True)
     content = models.JSONField()
+    submission = models.ForeignKey('PublicationSubmission', null=True, on_delete=models.PROTECT, related_name='topic_versions')
     updated_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -76,9 +77,77 @@ class Graph(models.Model):
     summary = models.TextField(blank=True)
     tags = models.JSONField(default=list)
     content = models.JSONField()
+    fork_origin = models.JSONField(null=True, default=None)
     version = models.PositiveIntegerField(default=1)
     generated_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(default=timezone.now)
+
+
+class Publication(models.Model):
+    id = models.CharField(primary_key=True, max_length=32, default=new_id, editable=False)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    source_graph = models.OneToOneField(Graph, null=True, on_delete=models.SET_NULL, related_name='publication')
+    status = models.CharField(max_length=16, default='active')
+    latest_version = models.PositiveIntegerField(default=1)
+    state_version = models.PositiveIntegerField(default=1)
+    state_before_hide = models.CharField(max_length=16, null=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(default=timezone.now)
+    withdrawn_at = models.DateTimeField(null=True)
+    hidden_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['status', 'updated_at'], name='publication_status_updated')]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(status__in=['active', 'withdrawn', 'hidden']), name='valid_publication_status'),
+            models.CheckConstraint(condition=models.Q(latest_version__gte=1, state_version__gte=1), name='positive_publication_versions'),
+        ]
+
+
+class PublicationRevision(models.Model):
+    id = models.CharField(primary_key=True, max_length=32, default=new_id, editable=False)
+    publication = models.ForeignKey(Publication, on_delete=models.PROTECT, related_name='revisions')
+    version = models.PositiveIntegerField()
+    source_graph_version = models.PositiveIntegerField()
+    title = models.CharField(max_length=100)
+    summary = models.TextField(blank=True)
+    tags = models.JSONField(default=list)
+    category = models.CharField(max_length=40)
+    cover_url = models.URLField(max_length=2048, null=True)
+    content = models.JSONField()
+    attribution = models.JSONField(null=True)
+    content_digest = models.CharField(max_length=64)
+    generated_at = models.DateTimeField()
+    published_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['publication', 'version'], name='unique_publication_revision'),
+            models.CheckConstraint(condition=models.Q(version__gte=1), name='positive_public_revision'),
+        ]
+
+
+class PublicationSubmission(models.Model):
+    id = models.CharField(primary_key=True, max_length=32, default=new_id, editable=False)
+    submitter = models.ForeignKey(User, on_delete=models.PROTECT, related_name='submissions')
+    source_graph = models.ForeignKey(Graph, null=True, on_delete=models.SET_NULL, related_name='submissions')
+    source_version = models.PositiveIntegerField()
+    payload = models.JSONField()
+    digest = models.CharField(max_length=64)
+    status = models.CharField(max_length=24, default='pending', db_index=True)
+    review_comment = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name='reviewed_submissions')
+    submitted_at = models.DateTimeField(default=timezone.now)
+    reviewed_at = models.DateTimeField(null=True)
+    included_snapshot = models.ForeignKey(Snapshot, null=True, on_delete=models.PROTECT)
+    included_topic_id = models.CharField(max_length=32, null=True)
+    legacy_revision = models.OneToOneField(PublicationRevision, null=True, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(status__in=['pending', 'changes_requested', 'approved', 'rejected', 'included']), name='valid_submission_status'),
+            models.CheckConstraint(condition=models.Q(source_version__gte=1), name='positive_submission_version'),
+        ]
 
 
 class Approval(models.Model):

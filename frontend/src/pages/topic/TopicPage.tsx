@@ -32,6 +32,7 @@ export function TopicPage() {
         <div className="topic-hero-copy">
           <span className={`category-tag theme-${topic.category}`}><BookOpen size={15} />{categoryLabels[topic.category] ?? topic.category}</span>
           <h1>{topic.title}</h1><SafeMarkdown text={topic.summary} />
+          {topic.submission_origin && <p>投稿作者：{topic.submission_origin.author.username} · 管理员审核发布</p>}
           <div className="page-actions">
             <Link to={topicPath(topic.id, { graph: true, offline: result.data.offline, snapshot: result.data.value.snapshot_id })} className="button primary"><Network size={17} />打开知识图谱</Link>
             <span className="updated"><Calendar size={15} />更新于 {formatDate(topic.updated_at)}</span>

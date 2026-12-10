@@ -142,7 +142,7 @@ def paginate(request, rows, serialize, *, default=20, maximum=50, context=''):
     return {'items': [serialize(x) for x in selected[:limit]], 'next_cursor': next_cursor}
 
 
-def idempotent(request, payload, operation, prepare=None):
+def idempotent(request, payload, operation, prepare=None, replay_check=None):
     raw_key = request.headers.get('Idempotency-Key', '')
     try:
         key = str(uuid.UUID(raw_key))
@@ -158,6 +158,8 @@ def idempotent(request, payload, operation, prepare=None):
                 raise APIError(409, 'IDEMPOTENCY_CONFLICT', '此幂等键已用于不同请求')
             if row.status_code is None:
                 raise APIError(409, 'REQUEST_IN_PROGRESS', '原请求仍在执行')
+            if replay_check:
+                replay_check(row.response)
             response = JsonResponse(row.response, status=row.status_code)
             if row.location:
                 response['Location'] = row.location

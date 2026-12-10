@@ -83,6 +83,14 @@ summary { cursor: pointer; }
 .sidebar-kicker { display: flex; align-items: center; gap: 7px; color: #bcaeeb; font-size: .87rem; font-weight: 670; }
 .graph-sidebar h2 { font-size: 1.28rem; overflow-wrap: anywhere; }
 .graph-sidebar .markdown { font-size: .89rem; }
+.node-article article { line-height: 1.9; overflow-wrap: anywhere; }
+.node-article .markdown h3 { font-size: .96rem; color: #e0d7fa; margin: 20px 0 9px; }
+.node-article .markdown p + p { margin-top: 12px; }
+.article-hint, .article-loading { color: var(--muted); font-size: .85rem; line-height: 1.7; }
+.article-loading { display: flex; align-items: center; gap: 8px; }
+.article-spinner { flex-shrink: 0; animation: article-spin 1.2s linear infinite; }
+@keyframes article-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .article-spinner { animation: none; } }
 .edge-endpoints { display: flex; gap: 5px; align-items: center; color: var(--muted); flex-wrap: wrap; font-size: .85rem; }
 .path-trail { display: flex; flex-wrap: wrap; gap: 4px; color: var(--faint); line-height: 1.4; }
 .path-trail > span { display: flex; align-items: center; min-width: 0; gap: 2px; }

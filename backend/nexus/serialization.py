@@ -14,7 +14,13 @@ def repository(row):
 
 
 def topic(row):
-    return {**{k: getattr(row, k) for k in ('slug', 'title', 'summary', 'category', 'tags', 'cover_url')}, 'id': row.topic_id, 'updated_at': iso(row.updated_at)}
+    return {**{k: getattr(row, k) for k in ('slug', 'title', 'summary', 'category', 'tags', 'cover_url')}, 'id': row.topic_id, 'updated_at': iso(row.updated_at), **submission_origin(row)}
+
+
+def submission_origin(row):
+    if not getattr(row, 'submission_id', None):
+        return {}
+    return {'submission_origin': {'submission_id': row.submission_id, 'author': row.submission.payload['author']}}
 
 
 def graph(row):
@@ -23,12 +29,13 @@ def graph(row):
             'snapshot_id': row.snapshot_id, 'graph_id': row.id if private else None,
             'repository_id': row.repository_id if private else None, 'version': row.version if private else None,
             'title': row.title, 'summary': row.summary, 'tags': row.tags,
-            'generated_at': iso(row.generated_at if private else row.snapshot.generated_at), 'updated_at': iso(row.updated_at)}
+            'generated_at': iso(row.generated_at if private else row.snapshot.generated_at), 'updated_at': iso(row.updated_at),
+            **({'fork_origin': row.fork_origin} if private else submission_origin(row))}
 
 
 def graph_card(row):
     return {**{k: getattr(row, k) for k in ('id', 'repository_id', 'topic_id', 'title', 'summary', 'tags', 'version')},
-            'node_count': len(row.content['nodes']), 'updated_at': iso(row.updated_at)}
+            'node_count': len(row.content['nodes']), 'updated_at': iso(row.updated_at), 'fork_origin': row.fork_origin}
 
 
 def snapshot(row):

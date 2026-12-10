@@ -28,7 +28,7 @@ class EnvelopeMiddleware:
             codes = {400: 'INVALID_INPUT', 403: 'FORBIDDEN', 404: 'RESOURCE_NOT_FOUND', 500: 'INTERNAL_ERROR'}
             response = error_response(request, APIError(response.status_code, codes[response.status_code], '请求无法处理'))
         response['X-Request-ID'] = request.request_id
-        if request.path.startswith(('/api/auth', '/api/me', '/api/jobs', '/api/admin', '/api/graphs')) or getattr(request, 'private_response', False):
+        if request.path.startswith(('/api/auth', '/api/me', '/api/jobs', '/api/admin', '/api/graphs', '/api/publications')) or getattr(request, 'private_response', False):
             response['Cache-Control'] = 'no-store'
         if request.path.startswith('/api/'):
             response['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'"

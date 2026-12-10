@@ -13,6 +13,7 @@ import { formatDate } from '../../utils/content'
 import { AuditPanel } from './AuditPanel'
 import { importCollectedPresets } from './importCollectedPresets'
 import { SnapshotPanel } from './SnapshotPanel'
+import { SubmissionManagement } from '../publication/PublicationManagement'
 
 const healthLabels = { ok: '正常', degraded: '降级', unknown: '暂无记录' }
 const collectStages: JobStage[] = ['collecting', 'processing', 'validating']
@@ -21,7 +22,7 @@ const prepareLocalDraft = import.meta.env.DEV && !isDemo
 
 export function AdminPage() {
   const owner = useAuth().session!.user.id
-  const [tab, setTab] = useState<'snapshots' | 'audit'>('snapshots')
+  const [tab, setTab] = useState<'snapshots' | 'audit' | 'submissions'>('snapshots')
   const [selected, setSelected] = useState('')
   const [revision, setRevision] = useState(0)
   const [refreshMode, setRefreshMode] = useState<RefreshInput['mode'] | null>(null)
@@ -128,10 +129,11 @@ export function AdminPage() {
       {!preparing && (task.error || task.job?.status === 'failed' || result) && <button className="button small" onClick={task.dismiss}>关闭任务提示</button>}
     </section>
     <nav className="admin-tabs" aria-label="管理视图">
+      <button className="filter-chip" aria-pressed={tab === 'submissions'} onClick={() => setTab('submissions')}>投稿审核</button>
       <button className="filter-chip" aria-pressed={tab === 'snapshots'} onClick={() => setTab('snapshots')}><FileClock size={16} />快照管理</button>
       <button className="filter-chip" aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}><FileSearch size={16} />审计记录</button>
     </nav>
-    {tab === 'snapshots'
+    {tab === 'submissions' ? <SubmissionManagement admin onIncluded={id => { setSelected(id); setTab('snapshots'); changed() }} /> : tab === 'snapshots'
       ? !preparing && <SnapshotPanel selected={selected} select={setSelected} revision={revision} categories={status.data?.categories ?? []} onChanged={changed} />
       : <AuditPanel revision={revision} />}
   </div>

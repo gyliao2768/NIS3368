@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Empty, Loading } from '../components/common/Feedback'
 import { AppLayout } from '../components/layout/AppLayout'
 import { AuthProvider } from '../features/auth/AuthProvider'
@@ -11,6 +11,7 @@ const TopicPage = lazy(() => import('../pages/topic/TopicPage').then(module => (
 const LoginPage = lazy(() => import('../pages/login/LoginPage').then(module => ({ default: module.LoginPage })))
 const RepositoryPage = lazy(() => import('../pages/repository/RepositoryPage').then(module => ({ default: module.RepositoryPage })))
 const AdminPage = lazy(() => import('../pages/admin/AdminPage').then(module => ({ default: module.AdminPage })))
+const MySubmissionsPage = lazy(() => import('../pages/publication/PublicationManagement').then(module => ({ default: module.MySubmissionsPage })))
 
 export function AppRouter() {
   return <BrowserRouter><AuthProvider>
@@ -22,6 +23,8 @@ export function AppRouter() {
           <Route path="topics/:topicId/explore" element={<ExplorePage />} />
           <Route path="login" element={<LoginPage />} />
           <Route element={<RouteGuard />}>
+            <Route path="my-submissions" element={<MySubmissionsPage />} />
+            <Route path="my-publications" element={<Navigate to="/my-submissions" replace />} />
             <Route path="repositories" element={<RepositoryPage />} />
             <Route path="repositories/:repositoryId/graphs/:graphId" element={<ExplorePage />} />
           </Route>

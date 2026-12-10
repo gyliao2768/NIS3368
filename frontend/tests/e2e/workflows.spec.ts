@@ -19,7 +19,10 @@ test('finds and explores a public graph, then edits and exports a private copy',
   await page.getByRole('button', { name: '查看节点 托卡马克', exact: true }).click()
   await expect(page.getByRole('heading', { name: '托卡马克', exact: true })).toBeVisible()
   await expect(page.getByRole('navigation', { name: '当前图谱路径' }).getByRole('button', { name: '磁约束' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /ITER/ }).first()).toHaveAttribute('href', 'https://www.iter.org/components?id=0')
+  await expect(page.getByText('详细解读', { exact: true })).toBeVisible()
+  await expect(page.getByText('来源与依据', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('查看节点列表', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('查看关系列表', { exact: true })).toHaveCount(0)
   await page.getByRole('link', { name: '主题详情' }).click()
   await expect(page.getByRole('heading', { name: '相关资讯' })).toBeVisible()
   await page.getByRole('link', { name: '打开知识图谱' }).click()
@@ -77,6 +80,7 @@ test('creates a repository and resumes a graph generation job after refresh', as
   await page.getByRole('button', { name: '保存变更' }).click()
   await expect(page.getByRole('heading', { name: '观测手段' })).toBeVisible()
   await page.getByRole('button', { name: '退出登录' }).click()
+  await expect(page).toHaveURL('/')
   await page.goto('/repositories')
   await expect(page.getByRole('heading', { name: '登录 NEXUS' })).toBeVisible()
 })
@@ -131,7 +135,7 @@ test('shows an offline public snapshot on a small screen when the live service i
   await page.route(/^http:\/\/127\.0\.0\.1:5181\/api\//, async route => route.fulfill({
     status: 503, json: { code: 'SERVICE_UNAVAILABLE', message: '服务不可用', retryable: true, request_id: 'offline' },
   }))
-  await page.goto('http://127.0.0.1:5181')
+  await page.goto('http://127.0.0.1:5181/?tab=official')
   await expect(page.getByText('服务暂不可用，当前显示离线公共快照。')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.getByRole('link', { name: '可控核聚变', exact: true }).click()

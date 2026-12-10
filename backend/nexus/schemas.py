@@ -92,7 +92,7 @@ class Edge(Strict):
 
 
 class GraphContent(Strict):
-    nodes: Annotated[list[Node], Field(max_length=80)]
+    nodes: Annotated[list[Node], Field(max_length=50)]
     edges: Annotated[list[Edge], Field(max_length=640)]
     sources: Annotated[list[Source], Field(max_length=100)]
 
@@ -149,6 +149,47 @@ class Expand(Strict):
 class CopyGraph(Strict):
     public_topic_id: ID
     snapshot_id: ID
+
+
+class SubmitGraph(Strict):
+    expected_version: Version
+    category: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    cover_url: str | None = None
+    confirm_submission: Literal[True]
+
+    @field_validator('confirm_submission', mode='before')
+    @classmethod
+    def explicit_confirmation(cls, value):
+        if value is not True:
+            raise ValueError('Explicit submission confirmation is required')
+        return value
+
+    @field_validator('cover_url')
+    @classmethod
+    def cover_check(cls, value):
+        return safe_url(value, https_only=True) if value is not None else None
+
+
+class ReviewSubmission(Strict):
+    expected_digest: Digest
+    decision: Literal['approved', 'rejected', 'changes_requested']
+    comment: Annotated[str, StringConstraints(max_length=500)] = ''
+
+    @model_validator(mode='after')
+    def require_comment(self):
+        if self.decision != 'approved' and not self.comment:
+            raise ValueError('拒绝或要求修改时需要审核意见')
+        return self
+
+
+class IncludeSubmission(Strict):
+    submission_id: ID
+    expected_digest: Digest
+    expected_submission_digest: Digest
+
+
+class Empty(Strict):
+    pass
 
 
 class Metadata(Strict):

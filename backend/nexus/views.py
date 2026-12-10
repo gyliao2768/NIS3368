@@ -175,8 +175,10 @@ def repository_graphs(request, repository_id):
     source = public_topic(body.public_topic_id, body.snapshot_id)
     def operation():
         source = public_topic(body.public_topic_id, body.snapshot_id)
+        graph_service.check_capacity(request.user)
         row = Graph.objects.create(repository=repository, topic_id=source.topic_id, snapshot_id=source.snapshot_id,
-                                   title=source.title, summary=source.summary, tags=source.tags, content=source.content)
+                                   title=source.title, summary=source.summary, tags=source.tags, content=graph_service.validate(source.content),
+                                   fork_origin={'kind': 'official', 'topic_id': source.topic_id, 'snapshot_id': source.snapshot_id})
         return out.graph(row), 201, f'/api/me/graphs/{row.id}'
     return idempotent(request, body.model_dump(), operation)
 
@@ -227,11 +229,11 @@ def expand_graph(request):
     def prepare():
         current = graph_service.owned_graph(request, body.graph_id)
         graph_service.check_version(current, body.expected_version)
-        if len(current.content['nodes']) >= 80:
+        if len(current.content['nodes']) >= 50:
             raise APIError(409, 'GRAPH_NODE_LIMIT', '节点数已达到上限')
         node = next(x for x in current.content['nodes'] if x['id'] == body.node_id)
         query = (current.title[:45] + ' ' + node['label'][:50]).strip()
-        return ai.generate(query, request.user, expansion=True)['graph']
+        return ai.generate(query, request.user, expansion=True, anchor_label=node['label'])['graph']
     def operation(generated):
         current = graph_service.owned_graph(request, body.graph_id)
         graph_service.check_version(current, body.expected_version)
@@ -264,8 +266,16 @@ def refresh(request):
     return idempotent(request, body.model_dump(), operation)
 
 
-@endpoint(['GET'], admin=True)
+@endpoint(['GET', 'POST'], admin=True)
 def snapshots(request):
+    if request.method == 'POST':
+        body = parse(request, S.Empty)
+        def operation():
+            row = Snapshot.objects.create(mode='manual')
+            snapshot_service.update_digest(row)
+            audit(request.user, 'snapshot.create', 'snapshot', row.id, request.request_id)
+            return {'snapshot': out.snapshot(row)}, 201, f'/api/admin/snapshots/{row.id}'
+        return idempotent(request, body.model_dump(), operation)
     rows = Snapshot.objects.order_by('-generated_at', 'id')
     status = query_text(request, 'status', 16)
     if status:

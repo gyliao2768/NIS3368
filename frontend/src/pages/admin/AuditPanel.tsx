@@ -8,6 +8,8 @@ import { formatDate } from '../../utils/content'
 
 const results = { success: '成功', denied: '拒绝', failure: '失败' }
 const actions: Record<string, string> = {
+  'submission.create': '提交投稿', 'submission.review': '审核投稿', 'submission.include': '投稿纳入草稿',
+  'submission.migrate': '历史社区投稿迁移', 'snapshot.create': '创建空白草稿',
   'snapshot.refresh': '创建快照任务', 'snapshot.approve': '审批快照', 'snapshot.publish': '发布快照',
   'snapshot.rollback': '回滚快照', 'snapshot.rollback.reason': '回滚原因',
   'snapshot.topic.create': '创建草稿主题', 'snapshot.topic.update': '更新草稿主题', 'snapshot.topic.delete': '删除草稿主题',
@@ -54,7 +56,7 @@ export function AuditPanel({ revision }: { revision: number }) {
       <label>操作者 ID<input name="actor_id" /></label>
       <label>请求 ID<input name="request_id" /></label>
       <label>资源类型<select name="resource_type"><option value="">全部资源</option>
-        <option value="snapshot">快照</option><option value="graph">图谱</option><option value="job">任务</option><option value="topic">主题</option></select></label>
+        <option value="snapshot">快照</option><option value="submission">投稿</option><option value="graph">图谱</option><option value="job">任务</option><option value="topic">主题</option></select></label>
       <label>资源 ID<input name="resource_id" /></label>
       <label>起始时间<input name="from" type="datetime-local" /></label>
       <label>结束时间<input name="to" type="datetime-local" /></label>

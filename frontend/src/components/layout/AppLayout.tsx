@@ -37,6 +37,7 @@ export function AppLayout() {
         <nav className="primary-nav" aria-label="主导航">
           <NavLink to="/" end><Compass size={16} />发现</NavLink>
           <NavLink to="/repositories"><Database size={16} />我的仓库</NavLink>
+          {session && <NavLink to="/my-submissions"><Network size={16} />投稿记录</NavLink>}
           {session?.user.role === 'admin' && <NavLink to="/admin"><ShieldCheck size={16} />管理后台</NavLink>}
         </nav>
         <div className="top-actions">

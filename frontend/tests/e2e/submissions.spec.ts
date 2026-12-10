@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const base = process.env.COMMUNITY_E2E_URL
+test.skip(!base, 'Set COMMUNITY_E2E_URL and seed an isolated Django database; see docs/operations/submissions.md.')
+test.setTimeout(120_000)
+
+async function signIn(page: Page, user: string, target: string) {
+  await page.goto(base + '/login')
+  await page.getByLabel('用户名', { exact: true }).fill('e2e-' + user)
+  await page.getByLabel('密码', { exact: true }).fill(process.env.COMMUNITY_E2E_PASSWORD ?? 'E2E-testing-2026!')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
+  await page.goto(base + target)
+}
+
+async function signOut(page: Page) {
+  await page.getByRole('button', { name: '退出登录', exact: true }).click()
+  await expect(page).toHaveURL(base + '/')
+}
+
+async function confirmSubmission(page: Page) {
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('投稿分类').selectOption('technology')
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: '确认提交审核', exact: true }).click()
+  await expect(page).toHaveURL(base + '/my-submissions')
+}
+
+test('real Django: immutable submissions, individual review, snapshot publication and private copying', async ({ page }) => {
+  await signIn(page, 'alice', '/repositories')
+  await page.getByRole('link', { name: /E2E 原始图谱/ }).click()
+  const sourcePath = new URL(page.url()).pathname
+  await page.getByRole('button', { name: '提交到公共广场', exact: true }).click()
+  await confirmSubmission(page)
+  await expect(page.getByText('待审核 · 私有版本 v1', { exact: true })).toBeVisible()
+  await page.goto(base + sourcePath)
+  await page.getByRole('button', { name: '编辑图谱信息', exact: true }).click()
+  await page.getByLabel('图谱标题').fill('E2E 私有修改')
+  await page.getByRole('button', { name: '保存变更', exact: true }).click()
+  await expect(page.getByText('版本 2', { exact: true })).toBeVisible()
+  await page.goto(base + '/my-submissions')
+  await expect(page.getByRole('heading', { name: 'E2E 原始图谱', exact: true })).toBeVisible()
+  await signOut(page)
+  await expect(page.getByRole('link', { name: 'E2E 原始图谱', exact: true })).toHaveCount(0)
+  expect((await page.request.get(base + '/api/publications')).status()).toBe(404)
+
+  await signIn(page, 'admin', '/admin')
+  await page.getByRole('button', { name: '投稿审核', exact: true }).click()
+  await page.getByRole('button', { name: '审核本次投稿', exact: true }).click()
+  await page.getByLabel('审核决定').selectOption('changes_requested')
+  await page.getByLabel('审核意见').fill('请修改标题后重新投稿')
+  await page.getByRole('button', { name: '确认审核决定', exact: true }).click()
+  await expect(page.getByText('要求修改 · 私有版本 v1', { exact: true })).toBeVisible()
+  await signOut(page)
+
+  await signIn(page, 'alice', '/my-submissions')
+  await expect(page.getByText('审核意见：请修改标题后重新投稿', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '重新提交当前保存版本', exact: true }).click()
+  await confirmSubmission(page)
+  await expect(page.getByText('待审核 · 私有版本 v2', { exact: true })).toBeVisible()
+  await expect(page.getByText('要求修改 · 私有版本 v1', { exact: true })).toBeVisible()
+  await signOut(page)
+  await expect(page.getByRole('link', { name: 'E2E 私有修改', exact: true })).toHaveCount(0)
+
+  await signIn(page, 'admin', '/admin')
+  await page.getByRole('button', { name: '投稿审核', exact: true }).click()
+  await page.getByRole('button', { name: '审核本次投稿', exact: true }).click()
+  await page.getByLabel('审核决定').selectOption('approved')
+  await page.getByLabel('审核意见').fill('固定副本检查通过')
+  await page.getByRole('button', { name: '确认审核决定', exact: true }).click()
+  await expect(page.getByText('已批准，待纳入 · 私有版本 v2', { exact: true })).toBeVisible()
+  expect((await (await page.request.get(base + '/api/topics')).json()).items).toHaveLength(0)
+  await page.getByRole('button', { name: '纳入候选快照', exact: true }).click()
+  await page.getByRole('button', { name: '新建空白草稿', exact: true }).click()
+  await page.getByRole('button', { name: '确认纳入草稿', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '快照预览', exact: true })).toBeVisible()
+  expect((await (await page.request.get(base + '/api/topics')).json()).items).toHaveLength(0)
+  await page.getByRole('combobox', { name: '预览主题', exact: true }).selectOption({ label: 'E2E 私有修改' })
+  await page.getByRole('button', { name: '编辑主题', exact: true }).click()
+  await page.getByLabel('主题标题').fill('E2E 审核发布图谱')
+  await page.getByRole('button', { name: '保存主题', exact: true }).click()
+  await page.getByRole('button', { name: '审批快照', exact: true }).click()
+  await page.getByRole('button', { name: '确认审批', exact: true }).click()
+  await page.getByRole('button', { name: '发布快照', exact: true }).click()
+  await page.getByRole('button', { name: '确认发布', exact: true }).click()
+  await expect(page.getByText('公开版本已更新。', { exact: true })).toBeVisible()
+  await signOut(page)
+  await page.getByRole('link', { name: 'E2E 审核发布图谱', exact: true }).click()
+  const publicPath = new URL(page.url()).pathname + new URL(page.url()).search
+  await expect(page.getByRole('heading', { name: 'E2E 审核发布图谱', level: 1, exact: true })).toBeVisible()
+  await expect(page.getByText('投稿作者：e2e-alice · 管理员审核发布', { exact: true })).toBeVisible()
+
+  await signIn(page, 'bob', publicPath)
+  await page.getByRole('button', { name: '复制到我的仓库', exact: true }).click()
+  await page.getByRole('button', { name: '复制图谱', exact: true }).click()
+  await expect(page).toHaveURL(/\/repositories\/[^/]+\/graphs\//)
+  await page.getByRole('button', { name: '编辑图谱信息', exact: true }).click()
+  await page.getByLabel('图谱标题').fill('E2E Bob 私有编辑')
+  await page.getByRole('button', { name: '保存变更', exact: true }).click()
+  await expect(page.getByText('版本 2', { exact: true })).toBeVisible()
+  await page.goto(base + publicPath)
+  await expect(page.getByRole('heading', { name: 'E2E 审核发布图谱', level: 1, exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.screenshot({ path: 'test-results/submissions-mobile.png' })
+})
