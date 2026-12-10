@@ -286,8 +286,15 @@ def snapshots(request):
     return JsonResponse({**paginate(request, rows, out.snapshot), 'active_snapshot_id': active.id if active else None})
 
 
-@endpoint(['GET'], admin=True)
+@endpoint(['GET', 'DELETE'], admin=True)
 def snapshot_detail(request, snapshot_id):
+    if request.method == 'DELETE':
+        digest = query_text(request, 'expected_digest')
+        status = query_text(request, 'expected_status')
+        if not digest or status not in ('draft', 'approved'):
+            raise APIError(422, 'INVALID_INPUT', '需要有效的 expected_digest 和 expected_status')
+        snapshot_service.delete_snapshot(snapshot_id, status, digest, request.user, request.request_id)
+        return JsonResponse({'deleted_snapshot_id': snapshot_id})
     row = snapshot_service.get_snapshot(snapshot_id)
     selected = None
     topic_id = query_text(request, 'topic_id')

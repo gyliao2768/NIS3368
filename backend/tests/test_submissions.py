@@ -35,6 +35,41 @@ class SubmissionWorkflow(APICase):
             'expected_digest': snapshot['content_digest'], **overrides,
         }, key=key or str(uuid.uuid4()))
 
+    def test_delete_unpublished_snapshot_releases_submission(self):
+        self.sign_in()
+        row = self.submit().json()
+        self.sign_in('admin')
+        self.assertEqual(self.review(row).status_code, 200)
+        draft = self.draft()
+        included = self.include(row, draft)
+        self.assertEqual(included.status_code, 201, included.content)
+        digest = included.json()['snapshot']['content_digest']
+        url = f"/api/admin/snapshots/{draft['id']}"
+        approved = self.send('POST', f'{url}/approve', {'expected_digest': digest})
+        self.assertEqual(approved.status_code, 200, approved.content)
+        self.assertEqual(self.send('DELETE', f'{url}?expected_status=draft&expected_digest={digest}').status_code, 409)
+        self.assertEqual(self.send('DELETE', f'{url}?expected_status=approved&expected_digest={digest}').status_code, 200)
+        self.assertFalse(Snapshot.objects.filter(pk=draft['id']).exists())
+        submission = PublicationSubmission.objects.get(pk=row['id'])
+        self.assertEqual(submission.status, 'approved')
+        self.assertIsNone(submission.included_snapshot_id)
+        self.assertIsNone(submission.included_topic_id)
+        self.assertEqual(self.include(row, self.draft()).status_code, 201)
+        public = f'/api/admin/snapshots/{self.snapshot.id}'
+        self.assertEqual(self.send('DELETE', f'{public}?expected_status=approved&expected_digest={self.snapshot.content_digest}').status_code, 409)
+        self.assertEqual(self.client.get('/api/topics').json()['snapshot_id'], self.snapshot.id)
+
+    def test_delete_empty_draft_and_protect_archived_snapshot(self):
+        self.sign_in('admin')
+        draft = self.draft()
+        url = f"/api/admin/snapshots/{draft['id']}?expected_status=draft&expected_digest="
+        self.assertEqual(self.send('DELETE', url + 'stale').status_code, 409)
+        self.assertEqual(self.send('DELETE', url + draft['content_digest']).status_code, 200)
+        self.snapshot.status = 'archived'
+        self.snapshot.save(update_fields=['status'])
+        archived = f'/api/admin/snapshots/{self.snapshot.id}'
+        self.assertEqual(self.send('DELETE', f'{archived}?expected_status=approved&expected_digest={self.snapshot.content_digest}').status_code, 409)
+
     def test_full_review_include_edit_publish_copy_and_rollback(self):
         self.sign_in()
         source = self.copy()

@@ -12,8 +12,8 @@ import { formatDate } from '../../utils/content'
 import { DraftTopicForm } from './DraftTopicForm'
 
 export const snapshotLabels: Record<SnapshotStatus, string> = { draft: '草稿', approved: '已审批', published: '已发布', archived: '已归档' }
-type SnapshotAction = 'approve' | 'publish' | 'rollback' | 'add' | 'edit' | 'remove'
-const actionLabels = { approve: '审批快照', publish: '发布快照', rollback: '回滚快照', add: '新建草稿主题', edit: '编辑草稿主题', remove: '删除草稿主题' }
+type SnapshotAction = 'approve' | 'publish' | 'rollback' | 'add' | 'edit' | 'remove' | 'deleteSnapshot'
+const actionLabels = { approve: '审批快照', publish: '发布快照', rollback: '回滚快照', add: '新建草稿主题', edit: '编辑草稿主题', remove: '删除草稿主题', deleteSnapshot: '删除快照' }
 
 export function SnapshotPanel({ selected, select, revision, categories, onChanged }: {
   selected: string; select: (id: string) => void; revision: number; categories: Category[]; onChanged: () => void
@@ -34,6 +34,7 @@ export function SnapshotPanel({ selected, select, revision, categories, onChange
   const linkedTopic = topicParent === chosen ? topicId : ''
   const review = useResource(chosen ? JSON.stringify([chosen, linkedTopic, revision]) : null, signal => adminApi.snapshot(chosen, linkedTopic, signal))
   const detail = review.data
+  const [deleteTarget, setDeleteTarget] = useState<typeof detail>()
   const activeSnapshotId = detail?.active_snapshot_id ?? page?.active_snapshot_id ?? null
   const [changed, setChanged] = useState('')
 
@@ -48,6 +49,7 @@ export function SnapshotPanel({ selected, select, revision, categories, onChange
   function open(action: SnapshotAction) {
     work.clear()
     setChanged('')
+    if (action === 'deleteSnapshot') setDeleteTarget(detail)
     setModal(action)
   }
 
@@ -86,6 +88,13 @@ export function SnapshotPanel({ selected, select, revision, categories, onChange
     const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim()
     const { id, content_digest: digest } = detail.snapshot
     void work.run(async () => {
+      if (modal === 'deleteSnapshot' && deleteTarget) {
+        const target = deleteTarget.snapshot
+        await adminApi.deleteSnapshot(target.id, target.content_digest, target.status)
+        selectSnapshot('')
+        complete('快照已删除。')
+        return
+      }
       if (modal === 'approve') await adminApi.approve(id, digest, reason || undefined)
       if (modal === 'publish') await adminApi.publish(id, digest, activeSnapshotId)
       if (modal === 'rollback') {
@@ -146,6 +155,8 @@ export function SnapshotPanel({ selected, select, revision, categories, onChange
           </>}
           {detail.snapshot.status === 'approved' && <button className="button primary" disabled={review.loading} onClick={() => open('publish')}><Globe2 size={16} />发布快照</button>}
           {detail.snapshot.status === 'archived' && <button className="button" disabled={review.loading || !activeSnapshotId} onClick={() => open('rollback')}><RotateCcw size={16} />回滚到该版本</button>}
+          {(detail.snapshot.status === 'draft' || detail.snapshot.status === 'approved') &&
+            <button className="button danger" disabled={review.loading} onClick={() => open('deleteSnapshot')}><Trash2 size={16} />删除快照</button>}
         </div>
         {detail.topics.length > 0 && <label className="filter-label">预览主题<select value={linkedTopic} onChange={event => {
           setTopicParent(chosen); setTopicId(event.target.value); setSelection(null)
@@ -172,11 +183,12 @@ export function SnapshotPanel({ selected, select, revision, categories, onChange
         {modal === 'approve' && <p className="muted">审批后会锁定草稿内容。请先核对主题、图谱和资料来源。</p>}
         {(modal === 'publish' || modal === 'rollback') && <p className="muted">确认后公共广场将切换到所选快照。</p>}
         {modal === 'remove' && <p>确定从草稿中删除「{detail?.topic?.title}」及其图谱？</p>}
+        {modal === 'deleteSnapshot' && deleteTarget && <p>确定删除此{snapshotLabels[deleteTarget.snapshot.status]}快照及其全部 {deleteTarget.snapshot.topic_count} 个主题？删除后无法恢复。</p>}
         {(modal === 'approve' || modal === 'rollback') && <label>{modal === 'approve' ? '审批说明（可选）' : '回滚原因'}
           <textarea name="reason" rows={3} maxLength={500} required={modal === 'rollback'} /></label>}
         <ErrorNotice error={work.error} />
         <div className="dialog-actions"><button type="button" className="button" disabled={work.pending} onClick={() => setModal(null)}>取消</button>
-          <button className={modal === 'remove' ? 'button danger' : 'button primary'} disabled={work.pending || review.loading || !detail} type="submit">
+          <button className={modal === 'remove' || modal === 'deleteSnapshot' ? 'button danger' : 'button primary'} disabled={work.pending || review.loading || !detail} type="submit">
             {work.pending ? '处理中…' : `确认${modal === 'rollback' ? '回滚' : modal === 'publish' ? '发布' : modal === 'approve' ? '审批' : '删除'}`}
           </button></div>
       </form>

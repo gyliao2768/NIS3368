@@ -3,7 +3,7 @@ import hmac
 from django.db import transaction
 from django.utils import timezone
 from ..http import APIError
-from ..models import Snapshot, Topic, Approval
+from ..models import Snapshot, Topic, Approval, PublicationSubmission
 from ..schemas import DraftTopicInput
 from ..serialization import topic, active_snapshot
 from .audit import audit, canonical, sign
@@ -30,6 +30,26 @@ def get_snapshot(snapshot_id):
     if row is None:
         raise APIError(404, 'RESOURCE_NOT_FOUND', '快照不存在')
     return row
+
+
+@transaction.atomic
+def delete_snapshot(snapshot_id, expected_status, digest, actor, request_id):
+    row = Snapshot.objects.select_for_update().filter(pk=snapshot_id).first()
+    if row is None:
+        raise APIError(404, 'RESOURCE_NOT_FOUND', '快照不存在')
+    if row.status not in ('draft', 'approved') or row.status != expected_status:
+        raise APIError(409, 'INVALID_SNAPSHOT_STATE', '快照状态已变化或不允许删除')
+    if row.content_digest != digest:
+        raise APIError(409, 'DIGEST_MISMATCH', '快照内容已变化')
+    if Snapshot.objects.filter(base_snapshot=row).exists():
+        raise APIError(409, 'INVALID_SNAPSHOT_STATE', '有其他快照引用此版本')
+    released = PublicationSubmission.objects.filter(included_snapshot=row).update(
+        status='approved', included_snapshot=None, included_topic_id=None,
+    )
+    Approval.objects.filter(snapshot=row).delete()
+    row.delete()
+    audit(actor, 'snapshot.delete', 'snapshot', snapshot_id, request_id,
+          details={'status': expected_status, 'digest': digest, 'released_submissions': released})
 
 
 def check_draft(row, digest):

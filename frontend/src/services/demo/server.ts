@@ -412,6 +412,18 @@ async function route(url: URL, init: RequestInit, state: DemoState, requestId: s
     const demandDigest = (expected: string | null) => {
       if (snapshot.content_digest !== expected) fail(409, 'DIGEST_MISMATCH', '草稿内容已变化，请重新加载。')
     }
+    if (!third && method === 'DELETE') {
+      const status = query.get('expected_status')
+      const expectedDigest = query.get('expected_digest')
+      if (!expectedDigest || (status !== 'draft' && status !== 'approved')) {
+        return fail(422, 'INVALID_INPUT', '需要有效的快照状态和摘要。')
+      }
+      demandStatus(status)
+      demandDigest(expectedDigest)
+      state.snapshots = state.snapshots.filter(item => item !== entry)
+      audit('snapshot.delete', 'snapshot', snapshot.id, { status, digest: expectedDigest })
+      return [200, { deleted_snapshot_id: snapshot.id }]
+    }
     if (third === 'approve') {
       demandStatus('draft')
       demandDigest(data.expected_digest)

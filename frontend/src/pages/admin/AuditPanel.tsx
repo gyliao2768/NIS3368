@@ -12,6 +12,7 @@ const actions: Record<string, string> = {
   'submission.migrate': '历史社区投稿迁移', 'snapshot.create': '创建空白草稿',
   'snapshot.refresh': '创建快照任务', 'snapshot.approve': '审批快照', 'snapshot.publish': '发布快照',
   'snapshot.rollback': '回滚快照', 'snapshot.rollback.reason': '回滚原因',
+  'snapshot.delete': '删除快照',
   'snapshot.topic.create': '创建草稿主题', 'snapshot.topic.update': '更新草稿主题', 'snapshot.topic.delete': '删除草稿主题',
   'graph.update': '更新私有图谱', 'graph.delete': '删除私有图谱', 'graph.access_denied': '私有图谱访问被拒绝',
   'job.failed': '任务失败',

@@ -26,6 +26,10 @@ export const adminApi = {
     request<SnapshotList>('/api/admin/snapshots', { query: { status, cursor }, signal }),
   snapshot: (id: string, topicId?: string, signal?: AbortSignal) =>
     request<SnapshotDetail>(snapshotPath(id), { query: { topic_id: topicId }, signal }),
+  deleteSnapshot: (id: string, digest: string, status: SnapshotStatus) =>
+    request<{ deleted_snapshot_id: string }>(snapshotPath(id), {
+      method: 'DELETE', query: { expected_digest: digest, expected_status: status },
+    }),
   approve: (id: string, digest: string, reason?: string) =>
     request<{ snapshot: Snapshot }>(`${snapshotPath(id)}/approve`, {
       method: 'POST', body: { expected_digest: digest, reason },
