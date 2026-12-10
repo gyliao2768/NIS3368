@@ -1,94 +1,152 @@
 @startuml
-title NEXUS 一层数据流图（EE1–EE5、P1–P8、DS1–DS7）
+title NEXUS 一层数据流图
 
-left to right direction
 hide stereotype
 
 skinparam defaultFontName "Microsoft YaHei"
 skinparam shadowing false
+skinparam nodesep 100
+skinparam ranksep 70
+skinparam ArrowFontSize 11
+skinparam defaultTextAlignment center
+
 skinparam usecase {
   BorderColor #155E6B
   BackgroundColor #EDF4F6
 }
+
 skinparam database {
   BackgroundColor #FFFFFF
   BorderColor #155E6B
 }
+
 skinparam rectangle {
   BorderStyle<<trust>> dashed
   BorderColor<<trust>> #B3541E
 }
-skinparam nodesep 12
-skinparam ranksep 25
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+  FontColor #000000
+}
 
 actor "访客 / 普通用户\nEE1" as EE1 #F2F2F2
 actor "管理员\nEE2" as EE2 #D9D2E9
+
 actor "大模型 API\nEE3" as EE3 #F8CBAD
 actor "搜索 API / RSS\nEE4" as EE4 #F8CBAD
 actor "目标网页\nEE5" as EE5 #F8CBAD
+
 database "浏览器 localStorage\nDS7" as DS7 #D9D9D9
 
 rectangle "NEXUS 应用（信任边界）" <<trust>> {
+
   usecase "Nginx 入口\nP1" as P1 #F2F2F2
+
   usecase "认证与会话\nP2" as P2 #BDD7EE
   usecase "公共图谱查询\nP3" as P3 #C6E0B4
   usecase "私有仓库与图谱\nP4" as P4 #C6E0B4
-  usecase "AI 编排与模型护栏\nP5" as P5 #F8CBAD
-  usecase "采集与快照管线\nP6" as P6 #F8CBAD
-  usecase "管理审批与发布\nP7" as P7 #D9D2E9
+  usecase "投稿审核与\n快照发布\nP7" as P7 #D9D2E9
   usecase "审计服务\nP8" as P8 #D9D2E9
 
   database "用户、会话与配额\nDS1" as DS1 #BDD7EE
   database "公共图谱\nDS2" as DS2 #C6E0B4
   database "私有仓库与图谱\nDS3" as DS3 #C6E0B4
-  database "请求缓存\nDS4" as DS4 #F8CBAD
-  database "快照与审批\nDS5" as DS5 #D9D2E9
+  database "投稿、快照与审批\nDS5" as DS5 #D9D2E9
   database "审计日志\nDS6" as DS6 #D9D2E9
+
+  usecase "AI 编排与\n模型护栏\nP5" as P5 #F8CBAD
+  database "请求缓存\nDS4" as DS4 #F8CBAD
+  usecase "采集与\n快照管线\nP6" as P6 #F8CBAD
 }
 
-EE1 --> P1 : 登录、查询、私有图谱与生成请求（DF1/2/4/6）
-EE2 --> P1 : 管理、审批与审计指令（DF13）
+EE2 -[hidden]right-> EE1
+EE1 -[hidden]down-> P1
+EE1 -[hidden]right-> DS7
 
-P1 --> P2 : 登录凭据（DF1）
-P1 --> P3 : 公共查询条件（DF2）
-P1 --> P4 : 私有图谱与生成请求（DF4/6）
-P1 --> P7 : 审批与发布指令（DF13）
-P1 --> P8 : 审计查询（DF13）
+P1 -[hidden]down-> P3
 
-P2 --> DS1 : 用户与会话记录（DF1）
-P3 --> DS2 : 公共图谱查询（DF2）
-P3 --> P1 : 公共主题与图谱数据（DF3）
+P2 -[hidden]right-> P3
+P3 -[hidden]right-> P4
+P4 -[hidden]right-> P7
+P7 -[hidden]right-> P8
 
-P4 --> DS3 : 私有图谱与节点数据（DF4）
-P4 --> P5 : 生成与展开请求与结果（DF6）
-P4 --> P1 : 私有图谱与导出数据（DF5）
+P2 -[hidden]down-> DS1
+P3 -[hidden]down-> DS2
+P4 -[hidden]down-> DS3
+P7 -[hidden]down-> DS5
+P8 -[hidden]down-> DS6
 
-P5 --> DS4 : 缓存数据（DF10）
-P5 --> DS1 : 配额与预算数据（DF11）
-P5 --> EE3 : 模型上下文与响应（DF7）
-P5 --> EE4 : 搜索请求与结果（DF8）
+DS1 -[hidden]right-> DS2
+DS2 -[hidden]right-> DS3
+DS3 -[hidden]right-> DS5
+DS5 -[hidden]right-> DS6
 
-P6 --> EE4 : 采集请求与 RSS 摘要（DF8）
-P6 --> EE5 : 采集 URL 与网页内容（DF9）
-P6 --> P7 : 待发布快照与签名（DF12）
+DS2 -[hidden]down-> P5
+DS3 -[hidden]down-> DS4
+DS5 -[hidden]down-> P6
 
-P7 --> DS5 : 审批记录与签名（DF12）
-P7 --> DS2 : 已批准快照（DF15）
-P7 --> P8 : 审批与发布事件（DF14）
-P7 --> P6 : 采集任务（DF13）
+P5 -[hidden]right-> DS4
+DS4 -[hidden]right-> P6
 
-P8 --> DS6 : 审计日志（DF14）
+P5 -[hidden]down-> EE3
+EE3 -[hidden]right-> EE4
+P6 -[hidden]down-> EE5
 
-P1 --> EE1 : 公共与私有图谱（DF3/DF5）
 
-EE1 --> DS7 : 浏览历史（DF16）
-DS7 --> EE1 : 浏览历史（DF16）
+
+EE1 --> P1 : 登录、查询、私有图谱、\n生成与投稿请求\n（DF1/2/4/6/12）
+EE2 --> P1 : 投稿审核、快照编辑、\n发布、回滚与审计查询\n（DF13）
+P1 -[norank]-> EE1 : 公共、私有图谱与\n本人投稿状态\n（DF3/DF5）
+
+
+P1 --> P2 : 登录凭据\n（DF1）
+P1 --> P3 : 公共查询条件\n（DF2）
+P1 --> P4 : 私有图谱、生成与\n投稿请求\n（DF4/6/12）
+P1 -[norank]-> P7 : 审核、快照编辑、\n发布与回滚指令\n（DF13）
+P1 -[norank]-> P8 : 审计查询\n（DF13）
+
+
+P2 --> DS1 : 用户与会话记录\n（DF1）
+P3 --> DS2 : 公共图谱查询\n（DF2）
+P3 -[norank]-> P1 : 公共主题与图谱数据\n（DF3）
+
+
+P4 --> DS3 : 私有图谱、节点数据\n与所有权校验\n（DF4）
+P4 -[norank]-> P5 : 生成与展开请求\n及结果\n（DF6）
+P4 -[norank]-> P1 : 私有图谱、导出与\n本人投稿状态\n（DF5）
+P4 -[norank]-> DS5 : 投稿固定副本、\n源版本与摘要\n（DF12）
+P4 -[norank]-> P8 : 投稿事件\n（DF14）
+
+
+P5 --> DS4 : 缓存数据\n（DF10）
+P5 -[norank]-> DS1 : 配额与预算数据\n（DF11）
+P5 --> EE3 : 模型上下文与响应\n（DF7）
+P5 --> EE4 : 搜索请求与结果\n（DF8）
+
+
+P6 --> EE4 : 采集请求与\nRSS 摘要\n（DF8）
+P6 --> EE5 : 采集 URL 与\n网页内容\n（DF9）
+P6 -[norank]-> P7 : 管理员采集候选\n（DF12）
+
+
+DS5 --> P7 : 投稿与候选快照\n（DF12）
+P7 -[norank]-> DS5 : 审核结果、候选快照\n与签名\n（DF12）
+P7 -[norank]-> DS2 : 已批准快照\n（DF15）
+P7 -[norank]-> P8 : 审核、编辑、发布\n与回滚事件\n（DF14）
+
+
+P8 --> DS6 : 审计日志\n（DF14）
+EE1 --> DS7 : 浏览历史\n（DF16）
+DS7 -[norank]-> EE1 : 浏览历史\n（DF16）
+
+
 legend bottom
-  <color:#BDD7EE>■</color> 登录与会话　<color:#C6E0B4>■</color> 公共与私有图谱　<color:#F8CBAD>■</color> 模型与外部服务　<color:#D9D2E9>■</color> 审批与审计　<color:#D9D9D9>■</color> 本地历史
+  <color:#BDD7EE>■</color> 登录与会话　
+  <color:#C6E0B4>■</color> 公共与私有图谱　
+  <color:#F8CBAD>■</color> 模型与外部服务　
+  <color:#D9D2E9>■</color> 审批与审计　
+  <color:#D9D9D9>■</color> 本地历史
 endlegend
 
-P5 -[hidden]right- EE3
-EE3 -[hidden]down- EE4
-EE4 -[hidden]down- EE5
-P8 -[hidden]down- DS6
 @enduml

@@ -1,7 +1,7 @@
 @startuml
 skinparam defaultFontName Microsoft YaHei
 skinparam shadowing false
-title 图 2-2 公共图谱复制与私有探索
+title 图 2-2 公共图谱复制、私有探索与投稿
 
 |用户|
 start
@@ -46,6 +46,25 @@ if (导出图谱？) then (是)
   endif
 else (否)
   :继续浏览当前副本;
+endif
+
+|用户|
+if (提交到公共广场？) then (是)
+  :选择当前已保存的私有图谱版本;
+  |系统|
+  :校验图谱所有权、版本、结构和来源;
+  if (校验通过且无重复待审投稿？) then (否)
+    :拒绝提交并说明原因;
+  else (是)
+    :保存固定候选副本、源版本和内容摘要;
+    :创建 pending 发布申请;
+    |用户|
+    :查看投稿状态和审核意见;
+    note right
+      后续修改或删除私有原图
+      不改变待审候选副本
+    end note
+  endif
 endif
 stop
 @enduml
