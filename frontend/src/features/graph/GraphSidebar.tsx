@@ -2,6 +2,7 @@ import { BookOpen, Box, ChevronRight, Link2, Pencil, Sparkles, Trash2 } from 'lu
 import type { GraphResponse, TopicCard } from '../../types/api'
 import { SafeMarkdown } from '../../components/common/SafeMarkdown'
 import { NodeArticle } from './NodeArticle'
+import { NodeResearch } from './NodeResearch'
 import { RelatedTopics } from '../recommendations/RelatedTopics'
 import type { GraphSelection } from './GraphCanvas'
 import { graphPath } from './graphModel'
@@ -42,6 +43,7 @@ export function GraphSidebar({ graph, selection, select, related = [], switchTop
       </div>}
     </section>
     {node && <NodeArticle graph={graph} node={node} offline={offline} />}
+    {node && <NodeResearch graph={graph} node={node} offline={offline} />}
     {switchTopics && switchTopics.length > 0 && <section className="sidebar-section">
       <div className="sidebar-kicker"><BookOpen size={15} /> 切换主题</div>
       <RelatedTopics topics={switchTopics} offline={offline} snapshotId={graph.snapshot_id} currentId={graph.topic_id ?? undefined} />

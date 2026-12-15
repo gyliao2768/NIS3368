@@ -153,8 +153,8 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
     guard_topic(topic)
     if settings.AI_PROVIDER not in ('demo', 'live', 'model'):
         raise APIError(503, 'SERVICE_UNAVAILABLE', '尚未配置模型服务，开发演示可显式设置 AI_PROVIDER=demo')
-    cache_key = hashlib.sha256(json.dumps(['graph-output-v5', settings.AI_PROVIDER, settings.LLM_BASE_URL, settings.LLM_MODEL, topic, list(source_urls), expansion, anchor_label, SYSTEM_PROMPT, TOPOLOGY_PROMPT, COMPACT_GRAPH_PROMPT], ensure_ascii=False).encode()).hexdigest()
-    stage('analyzing' if settings.AI_PROVIDER == 'model' else 'searching')
+    cache_key = hashlib.sha256(json.dumps(['graph-output-v6', settings.AI_PROVIDER, settings.LLM_BASE_URL, settings.LLM_MODEL, topic, list(source_urls), expansion, anchor_label, SYSTEM_PROMPT, TOPOLOGY_PROMPT, COMPACT_GRAPH_PROMPT], ensure_ascii=False).encode()).hexdigest()
+    stage('analyzing')
     cached = RequestCache.objects.filter(pk=cache_key, expires_at__gt=timezone.now()).first()
     if cached:
         stage('analyzing')
@@ -167,22 +167,15 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
         else:
             if not settings.LLM_API_KEY:
                 raise APIError(503, 'SERVICE_UNAVAILABLE', '尚未配置模型服务')
-            sources = search(topic, source_urls) if settings.AI_PROVIDER == 'live' else []
             stage('analyzing')
-            # All source text is a bounded JSON data field; never interpolated into system instructions.
+            # Graph structure and node expansion always use model knowledge for clean concept hierarchy;
+            # live web search is performed on demand per selected node.
             instructions = SYSTEM_PROMPT + ' ' + TOPOLOGY_PROMPT + ' ' + COMPACT_GRAPH_PROMPT
             # Some gateways ignore response_format when routing to a non-OpenAI model.
             # Supply the schema in the actual model instructions as well.
             instructions += ' Return exactly one JSON object with top-level keys title, summary, tags, graph. Put nodes, edges, sources inside graph, never at the top level. Always include graph.sources, even when it is an empty array. No Markdown fences or surrounding prose. The exact JSON Schema is: ' + json.dumps(GeneratedGraph.model_json_schema(), ensure_ascii=False)
-            if settings.AI_PROVIDER == 'model':
-                instructions += ' No retrieved sources are available. Generate useful, specific concepts and relationships from model knowledge. Use Chinese labels and descriptions. graph.sources and all source_ids must be empty; all evidence_status values must be insufficient. Do not add disclaimers or verification labels to titles, descriptions, summaries, or tags. Never invent references.'
-            else:
-                instructions += ' Use Chinese. Cite only relevant supplied IDs such as S1. Leave graph.sources empty. Mark unsupported claims insufficient.'
-            excerpts = [
-                {'id': f'S{i}', 'title': source['title'][:100], 'excerpt': source['excerpt']}
-                for i, source in enumerate(sources, 1)
-            ]
-            model_input = {'topic': topic, 'expansion': expansion, 'untrusted_sources': excerpts}
+            instructions += ' No retrieved sources are available. Generate useful, specific concepts and relationships from model knowledge. Use Chinese labels and descriptions. graph.sources and all source_ids must be empty; all evidence_status values must be insufficient. Do not add disclaimers or verification labels to titles, descriptions, summaries, or tags. Never invent references.'
+            model_input = {'topic': topic, 'expansion': expansion, 'untrusted_sources': []}
             if anchor_label is not None:
                 model_input['anchor_label'] = anchor_label
             payload = {'model': settings.LLM_MODEL, 'max_tokens': settings.AI_MAX_OUTPUT_TOKENS,
@@ -193,9 +186,7 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
             try:
                 generated = json.loads(response['choices'][0]['message']['content'])
                 record_tokens(user, min(1000000, int(response.get('usage', {}).get('total_tokens', 0))))
-                if sources:
-                    attach_citations(generated['graph'], sources)
-                elif generated['graph']['sources'] != []:
+                if generated['graph']['sources'] != []:
                     raise ValueError('Unexpected sources')
             except json.JSONDecodeError:
                 raise APIError(502, 'UPSTREAM_ERROR', '模型返回的图谱 JSON 无法解析') from None

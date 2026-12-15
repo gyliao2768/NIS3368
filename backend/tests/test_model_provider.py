@@ -65,26 +65,16 @@ class ModelProviderTests(APICase):
 
 @override_settings(AI_PROVIDER='live', LLM_API_KEY='test-model', SEARCH_API_KEY='test-search')
 class LiveCitationTests(APICase):
+    @patch('nexus.services.ai.search')
     @patch('nexus.services.ai.post_json')
-    def test_compact_search_and_citation_round_trip(self, post):
-        def results(prefix):
-            return {'results': [{'title': f'{prefix}{i}', 'url': f'https://example.org/{prefix}/{i}',
-                                 'content': '内容' * 2600} for i in range(8)]}
-
+    def test_live_graph_generation_uses_model_only_without_search(self, post, search):
         generated = ai.demo_graph('量子计算')
-        generated['graph']['nodes'][0].update(source_ids=['S2'], evidence_status='supported')
-        generated['graph']['edges'][0]['source_ids'] = ['S2']
-        post.side_effect = [results('a'), results('b'), {'choices': [{'message': {'content': json.dumps(generated)}}]}]
+        post.return_value = {'choices': [{'message': {'content': json.dumps(generated)}}], 'usage': {'total_tokens': 25}}
         graph = ai.generate('量子计算', self.user)['graph']
-        sent = json.loads(post.call_args.args[1]['messages'][1]['content'])['untrusted_sources']
-        self.assertEqual(len(sent), 8)
-        self.assertEqual(sent[1], {'id': 'S2', 'title': 'b0', 'excerpt': '内容' * 2500})
-        self.assertEqual(len(graph['sources']), 1)
-        source = graph['sources'][0]
-        self.assertEqual(source['url'], 'https://example.org/b/0')
-        self.assertEqual(source['excerpt'], '内容' * 2500)
-        for item in (graph['nodes'][0], graph['edges'][0]):
-            self.assertEqual(item['source_ids'], [source['id']])
+        search.assert_not_called()
+        self.assertEqual(graph['sources'], [])
+        payload = post.call_args.args[1]
+        self.assertEqual(json.loads(payload['messages'][1]['content'])['untrusted_sources'], [])
 
     def test_unknown_citations_are_rejected(self):
         graph = ai.demo_graph('量子计算')['graph']

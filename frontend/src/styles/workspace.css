@@ -86,6 +86,14 @@ summary { cursor: pointer; }
 .node-article article { line-height: 1.9; overflow-wrap: anywhere; }
 .node-article .markdown h3 { font-size: .96rem; color: #e0d7fa; margin: 20px 0 9px; }
 .node-article .markdown p + p { margin-top: 12px; }
+.node-research .research-trigger { display: grid; gap: 8px; justify-items: start; margin-top: 6px; }
+.node-research .research-summary { line-height: 1.8; overflow-wrap: anywhere; margin-top: 8px; }
+.node-research .research-sources { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.node-research .research-source-item { padding: 9px 10px; border: 1px solid #2c334a; border-radius: 8px; background: rgba(255, 255, 255, .02); display: grid; gap: 4px; }
+.node-research .research-source-title a { display: inline-flex; align-items: center; gap: 5px; color: #c9bff6; font-size: .85rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.node-research .research-source-title a:hover { color: #e8e1ff; text-decoration: underline; }
+.node-research .research-source-meta { color: var(--muted); font-size: .76rem; }
+.node-research .research-source-excerpt { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.55; overflow-wrap: anywhere; }
 .article-hint, .article-loading { color: var(--muted); font-size: .85rem; line-height: 1.7; }
 .article-loading { display: flex; align-items: center; gap: 8px; }
 .article-spinner { flex-shrink: 0; animation: article-spin 1.2s linear infinite; }

@@ -5,7 +5,7 @@ from .schemas import Strict, ID
 from .models import Topic
 from .serialization import active_snapshot
 from .services.graphs import owned_graph
-from .services.node_articles import explain
+from .services.node_articles import explain, research
 
 
 class ArticleInput(Strict):
@@ -24,8 +24,7 @@ class ArticleInput(Strict):
         return self
 
 
-@endpoint(['POST'], auth=True)
-def node_article(request):
+def _resolve_node(request):
     value = parse(request, ArticleInput)
     if value.graph_id:
         row = owned_graph(request, value.graph_id)
@@ -41,4 +40,16 @@ def node_article(request):
     node = next((n for n in row.content['nodes'] if n['id'] == value.node_id), None)
     if node is None:
         raise APIError(404, 'RESOURCE_NOT_FOUND', '节点不存在')
+    return node, row.title, scope
+
+
+@endpoint(['POST'], auth=True)
+def node_article(request):
+    node, _, scope = _resolve_node(request)
     return JsonResponse(explain(node, request.user, scope))
+
+
+@endpoint(['POST'], auth=True)
+def node_research(request):
+    node, topic_title, scope = _resolve_node(request)
+    return JsonResponse(research(node, topic_title, request.user, scope))

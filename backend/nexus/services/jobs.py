@@ -101,8 +101,8 @@ def recover_stale():
     now = timezone.now()
     cutoff = now - timedelta(seconds=settings.JOB_TIMEOUT_SECONDS)
     stale = models.Q(updated_at__lt=cutoff)
-    if settings.AI_PROVIDER == 'model':
-        # One model request needs no multi-topic/search timeout allowance.
+    if settings.AI_PROVIDER in ('model', 'live'):
+        # Graph generation uses a single model request without multi-topic/search timeout allowance.
         model_cutoff = now - timedelta(seconds=min(settings.JOB_TIMEOUT_SECONDS, settings.AI_TIMEOUT * 2 + 30))
         stale |= models.Q(type='generate_graph', updated_at__lt=model_cutoff)
     with transaction.atomic():

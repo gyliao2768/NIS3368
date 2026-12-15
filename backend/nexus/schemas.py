@@ -323,3 +323,8 @@ class GeneratedGraph(Strict):
     summary: Summary
     tags: Tags
     graph: GraphContent
+
+
+class NodeResearch(Strict):
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2500)]
+    source_ids: Annotated[list[ID], Field(max_length=8)]
