@@ -47,6 +47,9 @@ def safe_url(value, https_only=False):
     return value
 
 
+SOURCE_EXCERPT_LIMIT = 5000
+
+
 class Source(Strict):
     id: ID
     url: str
@@ -54,7 +57,7 @@ class Source(Strict):
     publisher: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None
     published_at: str | None
     fetched_at: str | None
-    excerpt: Summary
+    excerpt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=SOURCE_EXCERPT_LIMIT)]
 
     @field_validator('url')
     @classmethod

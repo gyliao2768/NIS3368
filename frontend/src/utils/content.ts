@@ -83,7 +83,7 @@ export function checkDraftGraph(value: unknown): GraphContent {
   }
   for (const item of sources) {
     if (!record(item) || !text(item.title, 1, 300) || !text(item.url, 1, 2048) || !webUrl(item.url) ||
-        !(item.publisher === null || text(item.publisher, 1, 160)) || !text(item.excerpt, 0, 2000) ||
+        !(item.publisher === null || text(item.publisher, 1, 160)) || !text(item.excerpt, 0, 5000) ||
         !dateOrNull(item.published_at) || !dateOrNull(item.fetched_at)) {
       throw new Error('来源的标题、链接、发布信息或摘要字段无效。')
     }
