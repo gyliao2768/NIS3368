@@ -1,6 +1,6 @@
 import type {
   AdminStatus, AuditLog, DraftTopicInput, DraftTopicPatch, Health, JobAccepted, Page, RefreshInput,
-  Snapshot, SnapshotDetail, SnapshotList, SnapshotPublication, SnapshotStatus, TopicCard,
+  RegistrationRequest, Snapshot, SnapshotDetail, SnapshotList, SnapshotPublication, SnapshotStatus, TopicCard,
 } from '../../types/api'
 import { request, segment } from './client'
 
@@ -44,6 +44,12 @@ export const adminApi = {
     }),
   audit: (query: AuditQuery, signal?: AbortSignal) =>
     request<Page<AuditLog>>('/api/admin/audit-logs', { query: { ...query }, signal }),
+  registrations: (signal?: AbortSignal) =>
+    request<{ items: RegistrationRequest[] }>('/api/admin/registrations', { signal }),
+  reviewRegistration: (id: string, decision: 'approved' | 'rejected', reason = '') =>
+    request<{ id: string; username: string; decision: 'approved' | 'rejected' }>(`/api/admin/registrations/${segment(id)}/review`, {
+      method: 'POST', body: { decision, reason },
+    }),
   addTopic: (id: string, digest: string, topic: DraftTopicInput) =>
     request<{ snapshot: Snapshot; topic: TopicCard }>(`${snapshotPath(id)}/topics`, {
       method: 'POST', body: { expected_digest: digest, topic },

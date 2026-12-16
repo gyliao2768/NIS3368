@@ -17,6 +17,19 @@ export interface SessionResponse {
   expires_at: DateTime
 }
 
+export interface RegisterResponse {
+  id: string
+  username: string
+  status: 'pending'
+  message: string
+}
+
+export interface RegistrationRequest {
+  id: string
+  username: string
+  created_at: DateTime
+}
+
 export interface Page<T> {
   items: T[]
   next_cursor: string | null

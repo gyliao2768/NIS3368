@@ -1,4 +1,4 @@
-import { Activity, Database, FileClock, FileSearch, Layers, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Activity, Database, FileClock, FileSearch, Layers, RefreshCw, ShieldCheck, UserCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAction, useIdempotency, useResource } from '../../app/hooks'
 import { ErrorNotice, Loading } from '../../components/common/Feedback'
@@ -12,6 +12,7 @@ import type { JobStage, RefreshInput } from '../../types/api'
 import { formatDate } from '../../utils/content'
 import { AuditPanel } from './AuditPanel'
 import { importCollectedPresets } from './importCollectedPresets'
+import { RegistrationPanel } from './RegistrationPanel'
 import { SnapshotPanel } from './SnapshotPanel'
 import { SubmissionManagement } from '../publication/PublicationManagement'
 
@@ -22,7 +23,7 @@ const prepareLocalDraft = import.meta.env.DEV && !isDemo
 
 export function AdminPage() {
   const owner = useAuth().session!.user.id
-  const [tab, setTab] = useState<'snapshots' | 'audit' | 'submissions'>('snapshots')
+  const [tab, setTab] = useState<'snapshots' | 'audit' | 'submissions' | 'registrations'>('snapshots')
   const [selected, setSelected] = useState('')
   const [revision, setRevision] = useState(0)
   const [refreshMode, setRefreshMode] = useState<RefreshInput['mode'] | null>(null)
@@ -130,10 +131,13 @@ export function AdminPage() {
     </section>
     <nav className="admin-tabs" aria-label="管理视图">
       <button className="filter-chip" aria-pressed={tab === 'submissions'} onClick={() => setTab('submissions')}>投稿审核</button>
+      <button className="filter-chip" aria-pressed={tab === 'registrations'} onClick={() => setTab('registrations')}><UserCheck size={16} />账号审批</button>
       <button className="filter-chip" aria-pressed={tab === 'snapshots'} onClick={() => setTab('snapshots')}><FileClock size={16} />快照管理</button>
       <button className="filter-chip" aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}><FileSearch size={16} />审计记录</button>
     </nav>
-    {tab === 'submissions' ? <SubmissionManagement admin onIncluded={id => { setSelected(id); setTab('snapshots'); changed() }} /> : tab === 'snapshots'
+    {tab === 'submissions' ? <SubmissionManagement admin onIncluded={id => { setSelected(id); setTab('snapshots'); changed() }} />
+      : tab === 'registrations' ? <RegistrationPanel revision={revision} onChanged={changed} />
+      : tab === 'snapshots'
       ? !preparing && <SnapshotPanel selected={selected} select={setSelected} revision={revision} categories={status.data?.categories ?? []} onChanged={changed} />
       : <AuditPanel revision={revision} />}
   </div>

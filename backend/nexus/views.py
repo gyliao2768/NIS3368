@@ -3,6 +3,8 @@ from datetime import timedelta
 from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction, connection, IntegrityError
 from django.http import JsonResponse, HttpResponse
 from django.middleware.csrf import get_token, rotate_token
@@ -12,7 +14,7 @@ from django.views.decorators.csrf import csrf_exempt
 from pydantic import ValidationError
 from . import schemas as S, serialization as out
 from .http import APIError, endpoint, error_response, parse, integer, query_text, paginate, idempotent, require_auth, rate_limit
-from .models import Repository, Topic, Graph, Snapshot, Job, AuditLog, RequestCache, Dependency
+from .models import User, Repository, Topic, Graph, Snapshot, Job, AuditLog, RequestCache, Dependency
 from .services import graphs as graph_service, snapshots as snapshot_service, ai, jobs
 from .services.audit import audit
 from .services.url_policy import validate_target
@@ -23,20 +25,24 @@ def session_response(request):
             'csrf_token': get_token(request), 'expires_at': out.iso(request.session.get_expiry_date())}
 
 
+def _check_same_origin(request, label='请求'):
+    if request.method != 'POST':
+        raise APIError(405, 'METHOD_NOT_ALLOWED', '仅支持 POST')
+    expected = f'{request.scheme}://{request.get_host()}'
+    origin = request.headers.get('Origin')
+    referer = request.headers.get('Referer')
+    if origin is None and referer:
+        parsed = urlsplit(referer)
+        origin = f'{parsed.scheme}://{parsed.netloc}'
+    if origin != expected or request.headers.get('Sec-Fetch-Site') in ('cross-site', 'none'):
+        raise APIError(403, 'FORBIDDEN', f'{label}必须来自同源页面')
+
+
 @csrf_exempt
 def login(request):
     """First login uses strict Origin/Referer validation; subsequent writes use Django CSRF."""
     try:
-        if request.method != 'POST':
-            raise APIError(405, 'METHOD_NOT_ALLOWED', '仅支持 POST')
-        expected = f'{request.scheme}://{request.get_host()}'
-        origin = request.headers.get('Origin')
-        referer = request.headers.get('Referer')
-        if origin is None and referer:
-            parsed = urlsplit(referer)
-            origin = f'{parsed.scheme}://{parsed.netloc}'
-        if origin != expected or request.headers.get('Sec-Fetch-Site') in ('cross-site', 'none'):
-            raise APIError(403, 'FORBIDDEN', '登录请求必须来自同源页面')
+        _check_same_origin(request, '登录请求')
         rate_limit('login:' + request.META.get('REMOTE_ADDR', ''), settings.LOGIN_RATE_LIMIT)
         body = parse(request, S.Login)
         # A second account-scoped bucket prevents rotating IPs attacking one account.
@@ -53,6 +59,65 @@ def login(request):
         return JsonResponse(session_response(request))
     except APIError as exc:
         return error_response(request, exc)
+
+
+@csrf_exempt
+def register(request):
+    """Self-service registration creates an inactive user pending admin approval."""
+    try:
+        _check_same_origin(request, '注册请求')
+        ip = request.META.get('REMOTE_ADDR', '')
+        try:
+            rate_limit('register:' + ip, settings.REGISTER_RATE_LIMIT)
+        except APIError:
+            audit('anonymous', 'auth.register_denied', 'registration', ip or 'unknown', request.request_id, 'denied', {'reason': 'rate_limited'})
+            raise
+        body = parse(request, S.Register)
+        pending_count = User.objects.filter(is_active=False, is_staff=False, is_superuser=False).count()
+        if pending_count >= settings.MAX_PENDING_REGISTRATIONS:
+            audit('anonymous', 'auth.register_denied', 'registration', ip or 'unknown', request.request_id, 'denied', {'reason': 'queue_full'})
+            raise APIError(429, 'RATE_LIMITED', '当前待审批注册申请过多，请稍后再试')
+        if User.objects.filter(username__iexact=body.username).exists():
+            raise APIError(409, 'CONFLICT', '该用户名不可用')
+        candidate = User(username=body.username, is_active=False, is_staff=False, is_superuser=False)
+        try:
+            validate_password(body.password, user=candidate)
+        except DjangoValidationError as exc:
+            raise APIError(422, 'INVALID_INPUT', '；'.join(exc.messages)) from None
+        candidate.set_password(body.password)
+        try:
+            with transaction.atomic():
+                candidate.save()
+                audit(candidate.id, 'auth.register_requested', 'user', candidate.id, request.request_id, 'success', {'username': candidate.username, 'ip': ip})
+        except IntegrityError:
+            raise APIError(409, 'CONFLICT', '该用户名不可用') from None
+        return JsonResponse({'id': candidate.id, 'username': candidate.username, 'status': 'pending', 'message': '注册申请已提交，请等待管理员审批后登录'}, status=201)
+    except APIError as exc:
+        return error_response(request, exc)
+
+
+@endpoint(['GET'], admin=True)
+def admin_registrations(request):
+    rows = User.objects.filter(is_active=False, is_staff=False, is_superuser=False).order_by('-date_joined', 'id')
+    return JsonResponse({'items': [{'id': u.id, 'username': u.username, 'created_at': out.iso(u.date_joined)} for u in rows]})
+
+
+@endpoint(['POST'], admin=True)
+def review_registration(request, user_id):
+    body = parse(request, S.ReviewRegistration)
+    with transaction.atomic():
+        row = User.objects.filter(pk=user_id, is_active=False, is_staff=False, is_superuser=False).first()
+        if row is None:
+            raise APIError(404, 'RESOURCE_NOT_FOUND', '待审批账号不存在或已处理')
+        uid, username = row.id, row.username
+        if body.decision == 'approved':
+            row.is_active = True
+            row.save(update_fields=['is_active'])
+            audit(request.user, 'auth.register_approved', 'user', uid, request.request_id, 'success', {'username': username, 'reason': body.reason})
+        else:
+            row.delete()
+            audit(request.user, 'auth.register_rejected', 'user', uid, request.request_id, 'success', {'username': username, 'reason': body.reason})
+    return JsonResponse({'id': uid, 'username': username, 'decision': body.decision})
 
 
 @endpoint(['POST'], auth=True)

@@ -20,6 +20,7 @@ urlpatterns = [
     path('api/graphs/expand', v.expand_graph),
     path('api/recommendations', v.recommendations),
     path('api/auth/login', v.login),
+    path('api/auth/register', v.register),
     path('api/auth/logout', v.logout),
     path('api/auth/me', v.me),
     path('api/me/repositories', v.repositories),
@@ -35,6 +36,8 @@ urlpatterns = [
     path('api/admin/snapshots/<str:snapshot_id>/topics', v.create_draft_topic),
     path('api/admin/snapshots/<str:snapshot_id>/topics/<str:topic_id>', v.edit_draft_topic),
     path('api/admin/audit-logs', v.audit_logs),
+    path('api/admin/registrations', v.admin_registrations),
+    path('api/admin/registrations/<str:user_id>/review', v.review_registration),
     path('api/admin/status', v.admin_status),
 ]
 

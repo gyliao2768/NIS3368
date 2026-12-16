@@ -21,7 +21,7 @@ class Strict(BaseModel):
     def trim_text(cls, value):
         if isinstance(value, dict):
             return {
-                key: item.strip() if isinstance(item, str) and key != 'password' else item
+                key: item.strip() if isinstance(item, str) and key not in ('password', 'password_confirm') else item
                 for key, item in value.items()
             }
         return value
@@ -123,6 +123,28 @@ class GraphContent(Strict):
 class Login(Strict):
     username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
     password: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+
+
+RESERVED_USERNAMES = frozenset({'admin', 'administrator', 'root', 'system', 'nexus', 'support', 'moderator'})
+
+
+class Register(Strict):
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=32, pattern=r'^[A-Za-z0-9_.-]+$')]
+    password: Annotated[str, StringConstraints(min_length=10, max_length=256)]
+    password_confirm: Annotated[str, StringConstraints(min_length=10, max_length=256)]
+
+    @model_validator(mode='after')
+    def check_registration(self):
+        if self.username.casefold() in RESERVED_USERNAMES:
+            raise ValueError('该用户名不可用')
+        if self.password != self.password_confirm:
+            raise ValueError('两次输入的密码不一致')
+        return self
+
+
+class ReviewRegistration(Strict):
+    decision: Literal['approved', 'rejected']
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ''
 
 
 class RepositoryInput(Strict):
