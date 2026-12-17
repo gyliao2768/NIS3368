@@ -1,0 +1,7 @@
+﻿"Commit","Rule","Severity","Confidence","File","Line","Review"
+"c2aedd0","B105","LOW","MEDIUM","backend\config\settings.py","12","开发配置风险。仅 DEBUG 开启且环境变量未提供密钥时使用固定值。建议统一由环境注入独立密钥，缺失则停止启动。"
+"c2aedd0","B106","LOW","MEDIUM","backend\tests\common.py","15","测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。"
+"c2aedd0","B106","LOW","MEDIUM","backend\tests\common.py","16","测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。"
+"c2aedd0","B106","LOW","MEDIUM","backend\tests\common.py","17","测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。"
+"c2aedd0","B105","LOW","MEDIUM","backend\tests\common.py","32","测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。"
+"c2aedd0","B106","LOW","MEDIUM","backend\tests\test_submissions.py","174","误报。故意传入空 CSRF 令牌，验证请求被拒绝并返回 403，保留用例。"
