@@ -1,0 +1,775 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+
+<title>
+    Bandit Report
+</title>
+
+<style>
+
+html * {
+    font-family: "Arial", sans-serif;
+}
+
+pre {
+    font-family: "Monaco", monospace;
+}
+
+.bordered-box {
+    border: 1px solid black;
+    padding-top:.5em;
+    padding-bottom:.5em;
+    padding-left:1em;
+}
+
+.metrics-box {
+    font-size: 1.1em;
+    line-height: 130%;
+}
+
+.metrics-title {
+    font-size: 1.5em;
+    font-weight: 500;
+    margin-bottom: .25em;
+}
+
+.issue-description {
+    font-size: 1.3em;
+    font-weight: 500;
+}
+
+.candidate-issues {
+    margin-left: 2em;
+    border-left: solid 1px; LightGray;
+    padding-left: 5%;
+    margin-top: .2em;
+    margin-bottom: .2em;
+}
+
+.issue-block {
+    border: 1px solid LightGray;
+    padding-left: .5em;
+    padding-top: .5em;
+    padding-bottom: .5em;
+    margin-bottom: .5em;
+}
+
+.issue-sev-high {
+    background-color: Pink;
+}
+
+.issue-sev-medium {
+    background-color: NavajoWhite;
+}
+
+.issue-sev-low {
+    background-color: LightCyan;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="metrics">
+    <div class="metrics-box bordered-box">
+        <div class="metrics-title">
+            Metrics:<br>
+        </div>
+        Total lines of code: <span id="loc">3572</span><br>
+        Total lines skipped (#nosec): <span id="nosec">0</span>
+    </div>
+</div>
+
+
+
+
+<br>
+<div id="results">
+    
+<div id="issue-0">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'local-development-only-do-not-use-in-production-nexus-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\config\settings.py" target="_blank">backend\config\settings.py</a><br>
+    <b>Line number: </b>12<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+11	        raise ImproperlyConfigured(&#x27;Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=true for local development).&#x27;)
+12	    SECRET_KEY = &#x27;local-development-only-do-not-use-in-production-nexus-2026&#x27;
+13	ALLOWED_HOSTS = os.getenv(&#x27;DJANGO_ALLOWED_HOSTS&#x27;, &#x27;localhost,127.0.0.1,[::1]&#x27;).split(&#x27;,&#x27;)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-1">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_funcarg: </b> Possible hardcoded password: 'Test-passphrase-2026'<br>
+    <b>Test ID:</b> B106<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\common.py" target="_blank">backend\tests\common.py</a><br>
+    <b>Line number: </b>15<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html</a><br>
+
+<div class="code">
+<pre>
+14	        User = get_user_model()
+15	        cls.user = User.objects.create_user(username=&#x27;alice&#x27;, password=&#x27;Test-passphrase-2026&#x27;)
+16	        cls.other = User.objects.create_user(username=&#x27;bob&#x27;, password=&#x27;Test-passphrase-2026&#x27;)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-2">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_funcarg: </b> Possible hardcoded password: 'Test-passphrase-2026'<br>
+    <b>Test ID:</b> B106<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\common.py" target="_blank">backend\tests\common.py</a><br>
+    <b>Line number: </b>16<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html</a><br>
+
+<div class="code">
+<pre>
+15	        cls.user = User.objects.create_user(username=&#x27;alice&#x27;, password=&#x27;Test-passphrase-2026&#x27;)
+16	        cls.other = User.objects.create_user(username=&#x27;bob&#x27;, password=&#x27;Test-passphrase-2026&#x27;)
+17	        cls.admin = User.objects.create_user(username=&#x27;admin&#x27;, password=&#x27;Test-passphrase-2026&#x27;, is_staff=True)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-3">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_funcarg: </b> Possible hardcoded password: 'Test-passphrase-2026'<br>
+    <b>Test ID:</b> B106<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\common.py" target="_blank">backend\tests\common.py</a><br>
+    <b>Line number: </b>17<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html</a><br>
+
+<div class="code">
+<pre>
+16	        cls.other = User.objects.create_user(username=&#x27;bob&#x27;, password=&#x27;Test-passphrase-2026&#x27;)
+17	        cls.admin = User.objects.create_user(username=&#x27;admin&#x27;, password=&#x27;Test-passphrase-2026&#x27;, is_staff=True)
+18	        cls.repository = Repository.objects.create(owner=cls.user, name=&#x27;Alice Repository&#x27;)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-4">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Test-passphrase-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\common.py" target="_blank">backend\tests\common.py</a><br>
+    <b>Line number: </b>32<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+31	    def sign_in(self, username=&#x27;alice&#x27;):
+32	        response = self.client.post(&#x27;/api/auth/login&#x27;, json.dumps({&#x27;username&#x27;: username, &#x27;password&#x27;: &#x27;Test-passphrase-2026&#x27;}), content_type=&#x27;application/json&#x27;, HTTP_ORIGIN=&#x27;http://testserver&#x27;)
+33	        self.assertEqual(response.status_code, 200, response.content)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-5">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>15<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+14	            self.assertEqual(self.post_register({
+15	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+16	            }, origin=&#x27;https://attacker.example&#x27;).status_code, 403)
+17	
+18	            # Weak / mismatched / reserved / extra fields rejected
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-6">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>15<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+14	            self.assertEqual(self.post_register({
+15	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+16	            }, origin=&#x27;https://attacker.example&#x27;).status_code, 403)
+17	
+18	            # Weak / mismatched / reserved / extra fields rejected
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-7">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: '1234567890'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>20<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+19	            self.assertEqual(self.post_register({
+20	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;1234567890&#x27;, &#x27;password_confirm&#x27;: &#x27;1234567890&#x27;,
+21	            }).status_code, 422)
+22	            self.assertEqual(self.post_register({
+23	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Other-Password-2026&#x27;,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-8">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: '1234567890'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>20<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+19	            self.assertEqual(self.post_register({
+20	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;1234567890&#x27;, &#x27;password_confirm&#x27;: &#x27;1234567890&#x27;,
+21	            }).status_code, 422)
+22	            self.assertEqual(self.post_register({
+23	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Other-Password-2026&#x27;,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-9">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>23<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+22	            self.assertEqual(self.post_register({
+23	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Other-Password-2026&#x27;,
+24	            }).status_code, 422)
+25	            self.assertEqual(self.post_register({
+26	                &#x27;username&#x27;: &#x27;admin&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-10">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Other-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>23<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+22	            self.assertEqual(self.post_register({
+23	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Other-Password-2026&#x27;,
+24	            }).status_code, 422)
+25	            self.assertEqual(self.post_register({
+26	                &#x27;username&#x27;: &#x27;admin&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-11">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>26<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+25	            self.assertEqual(self.post_register({
+26	                &#x27;username&#x27;: &#x27;admin&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+27	            }).status_code, 422)
+28	            self.assertEqual(self.post_register({
+29	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;is_staff&#x27;: True,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-12">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>26<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+25	            self.assertEqual(self.post_register({
+26	                &#x27;username&#x27;: &#x27;admin&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+27	            }).status_code, 422)
+28	            self.assertEqual(self.post_register({
+29	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;is_staff&#x27;: True,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-13">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>29<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+28	            self.assertEqual(self.post_register({
+29	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;is_staff&#x27;: True,
+30	            }).status_code, 422)
+31	
+32	            # Valid registration creates inactive non-staff user and writes audit log
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-14">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>29<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+28	            self.assertEqual(self.post_register({
+29	                &#x27;username&#x27;: &#x27;newuser&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;is_staff&#x27;: True,
+30	            }).status_code, 422)
+31	
+32	            # Valid registration creates inactive non-staff user and writes audit log
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-15">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>34<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+33	            res = self.post_register({
+34	                &#x27;username&#x27;: &#x27;charlie&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+35	            })
+36	            self.assertEqual(res.status_code, 201, res.content)
+37	            uid = res.json()[&#x27;id&#x27;]
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-16">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>34<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+33	            res = self.post_register({
+34	                &#x27;username&#x27;: &#x27;charlie&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+35	            })
+36	            self.assertEqual(res.status_code, 201, res.content)
+37	            uid = res.json()[&#x27;id&#x27;]
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-17">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>47<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+46	                &#x27;/api/auth/login&#x27;,
+47	                json.dumps({&#x27;username&#x27;: &#x27;charlie&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;}),
+48	                content_type=&#x27;application/json&#x27;,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-18">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>55<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+54	            self.assertEqual(self.post_register({
+55	                &#x27;username&#x27;: &#x27;Charlie&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+56	            }).status_code, 409)
+57	
+58	            # Regular user cannot view or review registrations
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-19">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>55<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+54	            self.assertEqual(self.post_register({
+55	                &#x27;username&#x27;: &#x27;Charlie&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+56	            }).status_code, 409)
+57	
+58	            # Regular user cannot view or review registrations
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-20">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>74<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+73	                &#x27;/api/auth/login&#x27;,
+74	                json.dumps({&#x27;username&#x27;: &#x27;charlie&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;}),
+75	                content_type=&#x27;application/json&#x27;,
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-21">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>82<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+81	        res = self.post_register({
+82	            &#x27;username&#x27;: &#x27;dave&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+83	        })
+84	        self.assertEqual(res.status_code, 201)
+85	        uid = res.json()[&#x27;id&#x27;]
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-22">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>82<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+81	        res = self.post_register({
+82	            &#x27;username&#x27;: &#x27;dave&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;,
+83	        })
+84	        self.assertEqual(res.status_code, 201)
+85	        uid = res.json()[&#x27;id&#x27;]
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-23">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>94<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+93	        with self.settings(REGISTER_RATE_LIMIT=2):
+94	            first = self.post_register({&#x27;username&#x27;: &#x27;eve1&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;})
+95	            self.assertEqual(first.status_code, 201)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-24">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>94<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+93	        with self.settings(REGISTER_RATE_LIMIT=2):
+94	            first = self.post_register({&#x27;username&#x27;: &#x27;eve1&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;})
+95	            self.assertEqual(first.status_code, 201)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-25">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>96<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+95	            self.assertEqual(first.status_code, 201)
+96	            second = self.post_register({&#x27;username&#x27;: &#x27;eve2&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;})
+97	            self.assertEqual(second.status_code, 429)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-26">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_string: </b> Possible hardcoded password: 'Strong-Password-2026'<br>
+    <b>Test ID:</b> B105<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_registration.py" target="_blank">backend\tests\test_registration.py</a><br>
+    <b>Line number: </b>96<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html</a><br>
+
+<div class="code">
+<pre>
+95	            self.assertEqual(first.status_code, 201)
+96	            second = self.post_register({&#x27;username&#x27;: &#x27;eve2&#x27;, &#x27;password&#x27;: &#x27;Strong-Password-2026&#x27;, &#x27;password_confirm&#x27;: &#x27;Strong-Password-2026&#x27;})
+97	            self.assertEqual(second.status_code, 429)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+<div id="issue-27">
+<div class="issue-block issue-sev-low">
+    <b>hardcoded_password_funcarg: </b> Possible hardcoded password: ''<br>
+    <b>Test ID:</b> B106<br>
+    <b>Severity: </b>LOW<br>
+    <b>Confidence: </b>MEDIUM<br>
+    <b>CWE: </b><a href="https://cwe.mitre.org/data/definitions/259.html" target="_blank">CWE-259</a><br>
+    <b>File: </b><a href="backend\tests\test_submissions.py" target="_blank">backend\tests\test_submissions.py</a><br>
+    <b>Line number: </b>174<br>
+    <b>More info: </b><a href="https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html" target="_blank">https://bandit.readthedocs.io/en/1.9.4/plugins/b106_hardcoded_password_funcarg.html</a><br>
+
+<div class="code">
+<pre>
+173	            &#x27;expected_digest&#x27;: row[&#x27;digest&#x27;], &#x27;decision&#x27;: &#x27;approved&#x27;,
+174	        }, key=str(uuid.uuid4()), HTTP_X_CSRF_TOKEN=&#x27;&#x27;).status_code, 403)
+175	        self.client.logout()
+176	        self.csrf = None
+177	        self.assertEqual(self.client.get(&#x27;/api/me/submissions&#x27;).status_code, 401)
+</pre>
+</div>
+
+
+</div>
+</div>
+
+</div>
+
+</body>
+</html>

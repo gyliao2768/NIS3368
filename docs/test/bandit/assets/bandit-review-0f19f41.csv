@@ -1,0 +1,29 @@
+﻿编号,提交,规则,风险,置信度,文件,行号,列偏移（从 0 起）,变化,复核意见
+1,0f19f41,B105,LOW,MEDIUM,backend\config\settings.py,12,17,沿用,开发配置风险。仅 DEBUG 开启且环境变量未提供密钥时使用固定值。建议统一由环境注入独立密钥，缺失则停止启动。
+2,0f19f41,B106,LOW,MEDIUM,backend\tests\common.py,15,19,沿用,测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。
+3,0f19f41,B106,LOW,MEDIUM,backend\tests\common.py,16,20,沿用,测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。
+4,0f19f41,B106,LOW,MEDIUM,backend\tests\common.py,17,20,沿用,测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。
+5,0f19f41,B105,LOW,MEDIUM,backend\tests\common.py,32,89,沿用,测试数据。固定口令仅用于创建测试用户或模拟登录，保留并记录用途。
+6,0f19f41,B106,LOW,MEDIUM,backend\tests\test_submissions.py,174,25,沿用,误报。故意传入空 CSRF 令牌，验证请求被拒绝并返回 403，保留用例。
+7,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,15,39,新增,测试数据。保留注册测试中的注册口令。
+8,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,15,75,新增,测试数据。保留注册测试中的确认口令。
+9,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,20,39,新增,测试数据。保留注册测试中的注册口令。
+10,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,20,65,新增,测试数据。保留注册测试中的确认口令。
+11,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,23,39,新增,测试数据。保留注册测试中的注册口令。
+12,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,23,75,新增,测试数据。保留注册测试中的确认口令。
+13,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,26,37,新增,测试数据。保留注册测试中的注册口令。
+14,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,26,73,新增,测试数据。保留注册测试中的确认口令。
+15,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,29,39,新增,测试数据。保留注册测试中的注册口令。
+16,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,29,75,新增,测试数据。保留注册测试中的确认口令。
+17,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,34,39,新增,测试数据。保留注册测试中的注册口令。
+18,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,34,75,新增,测试数据。保留注册测试中的确认口令。
+19,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,47,51,新增,测试数据。保留注册测试中的登录口令。
+20,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,55,39,新增,测试数据。保留注册测试中的注册口令。
+21,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,55,75,新增,测试数据。保留注册测试中的确认口令。
+22,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,74,51,新增,测试数据。保留注册测试中的登录口令。
+23,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,82,32,新增,测试数据。保留注册测试中的注册口令。
+24,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,82,68,新增,测试数据。保留注册测试中的确认口令。
+25,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,94,60,新增,测试数据。保留注册测试中的注册口令。
+26,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,94,96,新增,测试数据。保留注册测试中的确认口令。
+27,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,96,61,新增,测试数据。保留注册测试中的注册口令。
+28,0f19f41,B105,LOW,MEDIUM,backend\tests\test_registration.py,96,97,新增,测试数据。保留注册测试中的确认口令。
