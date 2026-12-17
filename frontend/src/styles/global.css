@@ -92,7 +92,8 @@ main > .shell { min-width: 0; }
 .breadcrumb a:hover { color: var(--accent-strong); }
 .breadcrumb span { color: var(--text); overflow-wrap: anywhere; }
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
-.section-heading h2 { font-size: 1.55rem; letter-spacing: -.035em; }
+.section-heading h2 { font-size: 1.55rem; letter-spacing: -.035em; min-width: 0; overflow-wrap: anywhere; }
+.section-heading .page-actions { flex-shrink: 0; }
 .section-heading h3 { font-size: 1.18rem; }
 .section-heading p { margin-top: 6px; color: var(--faint); font-size: .9rem; line-height: 1.65; }
 .side-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 19px; min-width: 0; }
