@@ -228,6 +228,18 @@ def repositories(request):
     return JsonResponse(out.repository(row), status=201)
 
 
+@endpoint(['DELETE'], auth=True)
+def repository_detail(request, repository_id):
+    with transaction.atomic():
+        row = graph_service.owned_repository(request, repository_id)
+        if row.graphs.exists():
+            raise APIError(409, 'REPOSITORY_NOT_EMPTY', '仓库中仍有未删除的图谱，请先删除全部图谱后再删除仓库')
+        name = row.name
+        row.delete()
+        audit(request.user, 'repository.delete', 'repository', repository_id, request.request_id, details={'name': name})
+    return HttpResponse(status=204)
+
+
 @endpoint(['GET', 'POST'], auth=True)
 def repository_graphs(request, repository_id):
     repository = graph_service.owned_repository(request, repository_id)

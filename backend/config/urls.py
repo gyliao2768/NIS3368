@@ -24,6 +24,7 @@ urlpatterns = [
     path('api/auth/logout', v.logout),
     path('api/auth/me', v.me),
     path('api/me/repositories', v.repositories),
+    path('api/me/repositories/<str:repository_id>', v.repository_detail),
     path('api/me/repositories/<str:repository_id>/graphs', v.repository_graphs),
     path('api/me/graphs/<str:graph_id>', v.private_graph),
     path('api/jobs/<str:job_id>', v.job_detail),

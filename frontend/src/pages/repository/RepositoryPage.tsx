@@ -1,4 +1,4 @@
-import { Calendar, Database, Folder, Network, Plus, ShieldCheck } from 'lucide-react'
+import { Calendar, Database, Folder, Network, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { type FormEvent, useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAction, useResource } from '../../app/hooks'
@@ -22,12 +22,15 @@ export function RepositoryPage() {
   const repositoryPage = addedRepositories ?? repositories.data
   const items = repositoryPage?.items ?? []
   const repositoryId = requested || items[0]?.id
+  const activeRepository = items.find(repo => repo.id === repositoryId)
   const key = repositoryId ? JSON.stringify([owner, repositoryId, q]) : null
   const graphs = useResource(key, signal => repositoriesApi.graphs(repositoryId!, { q }, signal))
   const [moreGraphs, setMoreGraphs] = useState<{ key: string; page: RepositoryGraphs } | null>(null)
   const graphPage = moreGraphs?.key === key ? moreGraphs.page : graphs.data
   const [createOpen, openCreate] = useState(false)
+  const [removeOpen, openRemove] = useState(false)
   const create = useAction()
+  const remove = useAction()
   const more = useAction()
   const select = (selectRepo: string) => {
     setMoreGraphs(null)
@@ -44,6 +47,18 @@ export function RepositoryPage() {
       setAddedRepositories({ items: [created, ...items], next_cursor: repositoryPage?.next_cursor ?? null })
       select(created.id)
       openCreate(false)
+    })
+  }
+
+  function confirmRemoveRepository() {
+    if (!repositoryId) return
+    void remove.run(async () => {
+      await repositoriesApi.remove(repositoryId)
+      const remaining = items.filter(item => item.id !== repositoryId)
+      setAddedRepositories({ items: remaining, next_cursor: repositoryPage?.next_cursor ?? null })
+      setMoreGraphs(null)
+      openRemove(false)
+      setParams(remaining[0] ? { repository: remaining[0].id } : {})
     })
   }
 
@@ -67,8 +82,13 @@ export function RepositoryPage() {
         })}>加载更多仓库</button>}
       </aside>
       <section className="repository-content" aria-labelledby="repository-heading">
-        <div className="section-heading"><h2 id="repository-heading">{items.find(repo => repo.id === repositoryId)?.name ?? '仓库图谱'}</h2>
-          {repositoryId && <span className="privacy-label"><ShieldCheck size={14} />私有</span>}</div>
+        <div className="section-heading"><h2 id="repository-heading">{activeRepository?.name ?? '仓库图谱'}</h2>
+          {repositoryId && <div className="page-actions">
+            <span className="privacy-label"><ShieldCheck size={14} />私有</span>
+            <button type="button" className="button small danger" onClick={() => { remove.clear(); openRemove(true) }}>
+              <Trash2 size={14} />删除仓库
+            </button>
+          </div>}</div>
         {repositoryId && <TopicSearch query={q} placeholder="搜索仓库中的图谱" onChange={value => {
           setMoreGraphs(null)
           setParams(value ? { repository: repositoryId, q: value } : { repository: repositoryId })
@@ -100,6 +120,16 @@ export function RepositoryPage() {
         <ErrorNotice error={create.error} />
         <button type="submit" className="button primary" disabled={create.pending}>{create.pending ? '创建中…' : '创建仓库'}</button>
       </form>
+    </Dialog>}
+    {removeOpen && activeRepository && <Dialog title="删除私有仓库" onClose={() => openRemove(false)} pending={remove.pending}>
+      <p>确定删除仓库「{activeRepository.name}」？若仓库中仍有未删除的图谱，请先删除全部图谱后再删除仓库。</p>
+      <ErrorNotice error={remove.error} />
+      <div className="dialog-actions">
+        <button type="button" className="button" disabled={remove.pending} onClick={() => openRemove(false)}>取消</button>
+        <button type="button" className="button danger" disabled={remove.pending} onClick={confirmRemoveRepository}>
+          {remove.pending ? '删除中…' : '确认删除'}
+        </button>
+      </div>
     </Dialog>}
   </div>
 }
