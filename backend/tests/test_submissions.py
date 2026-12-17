@@ -314,8 +314,11 @@ class SubmissionWorkflow(APICase):
     def test_lists_validate_status_and_paginate(self):
         self.sign_in()
         graph = self.copy()
-        self.submit(graph)
-        self.submit(graph)
+        self.assertEqual(self.submit(graph).status_code, 201)
+        duplicate = self.submit(graph)
+        self.assertEqual(duplicate.status_code, 409)
+        self.assertEqual(duplicate.json()['code'], 'DUPLICATE_SUBMISSION')
+        self.assertEqual(self.submit(self.copy()).status_code, 201)
         first = self.client.get('/api/me/submissions?limit=1').json()
         self.assertIsNotNone(first['next_cursor'])
         self.assertTrue(first['categories'])

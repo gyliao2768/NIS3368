@@ -72,6 +72,12 @@ def validated_topic(row):
 def create(request, graph_id, body):
     source = graphs.owned_graph(request, graph_id)
     graphs.check_version(source, body.expected_version)
+    if PublicationSubmission.objects.filter(
+        submitter=request.user,
+        source_graph=source,
+        status='pending',
+    ).exists():
+        raise APIError(409, 'DUPLICATE_SUBMISSION', '该图谱已有待审核投稿，请等待审核完成后再提交')
     if body.category not in {item['id'] for item in settings.CATEGORIES}:
         raise APIError(422, 'INVALID_INPUT', '分类不存在')
     rate_limit('submission:' + request.user.id, settings.SUBMISSION_RATE_LIMIT)
