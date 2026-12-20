@@ -40,10 +40,10 @@ MC05 ..> UC_PUBLISH
 legend bottom
   虚线箭头表示滥用用例对正常用例的 <<threatens>> 威胁关系。
   |= 编号 |= 对策 |
-  | MC-01 | 口令强度 + Django PBKDF2；5 次失败锁定 10 分钟；同源 IP 限速 |
-  | MC-02 | Django 服务端会话 + session_key 轮换；HttpOnly / Secure / SameSite |
-  | MC-03 | Django CsrfViewMiddleware + Origin 校验；SameSite=Lax；仅同源 CORS |
-  | MC-04 | 查询过滤 owner_id；非本人资源统一返回 404 |
+  | MC-01 | 10 位以上口令强度 + Django PBKDF2；IP/账号双维度限速（10 次/分）+ Nginx 5 次/分；统一失败提示 |
+  | MC-02 | 自定义服务端会话（存 SHA-256 摘要）+ 登录 flush 重建；HttpOnly / Secure / SameSite=Lax；8 小时有效期 |
+  | MC-03 | 登录/注册严格同源校验 + Django CsrfViewMiddleware（CSRF_USE_SESSIONS）+ X-CSRF-Token |
+  | MC-04 | 查询过滤 owner_id；非本人资源统一返回 404 + 审计 |
   | MC-05 | 服务端角色校验；管理视图默认拒绝 + 审计 |
 endlegend
 @enduml

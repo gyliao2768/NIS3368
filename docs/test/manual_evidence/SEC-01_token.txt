@@ -1,0 +1,2 @@
+nexus_session: 03lhjgnwcfi7zosakyejpky3o24qdk3p
+crsf token: ClAee7YDASDN3lepEO3L1nmeBUnn4NvVKkrMn967bZc4qumHhBx31qFhrh2y81Tw

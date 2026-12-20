@@ -19,9 +19,9 @@ title 图 2-1 NEXUS 系统用例图
 package "公共浏览与账户" as Public {
   actor "访客、普通用户、管理员" as Reader
   rectangle "NEXUS 公共浏览" {
-    usecase "UC-01 登录与登出" as U01
+    usecase "UC-01 登录、注册申请与登出" as U01
     usecase "UC-02 浏览与搜索公共主题" as U02
-    usecase "UC-03 浏览图谱与查看来源" as U03
+    usecase "UC-03 浏览图谱、查看来源\n与节点科普/按需检索" as U03
   }
   Reader -- U01
   Reader -- U02
@@ -31,7 +31,7 @@ package "公共浏览与账户" as Public {
 package "私有探索与投稿" as Private {
   actor "普通用户" as Member
   rectangle "NEXUS 私有仓库" {
-    usecase "UC-04 查看与创建私有仓库" as U04
+    usecase "UC-04 查看、创建与删除\n空私有仓库" as U04
     usecase "UC-05 复制公共图谱" as U05
     usecase "UC-06 按主题生成私有图谱" as U06
     usecase "UC-07 展开私有图谱节点" as U07
@@ -39,7 +39,7 @@ package "私有探索与投稿" as Private {
     usecase "UC-09 删除私有图谱" as U09
     usecase "UC-10 导出私有图谱" as U10
     usecase "UC-11 查看主题推荐" as U11
-    usecase "UC-12 提交私有图谱\n到公共广场" as U12
+    usecase "UC-12 / UC-16 / UC-17\n提交私有图谱与查看投稿状态" as U12
   }
   Member -- U04
   Member -- U05
@@ -55,9 +55,9 @@ package "私有探索与投稿" as Private {
 package "公共内容管理" as Management {
   actor "管理员" as Admin
   rectangle "NEXUS 管理端" {
-    usecase "UC-13 审核投稿、编辑并\n发布公共快照" as U13
+    usecase "UC-13 / UC-18 / UC-19\n审核投稿、编辑、审批并发布快照" as U13
     usecase "UC-14 回滚公共快照" as U14
-    usecase "UC-15 查看管理状态与审计记录" as U15
+    usecase "UC-15 查看管理状态、\n账号审批与审计记录" as U15
   }
   Admin -- U13
   Admin -- U14
@@ -83,9 +83,9 @@ U13 -[hidden]down- U14
 U14 -[hidden]down- U15
 
 legend bottom
-  UC-01 的登出适用于已登录角色。
-  UC-03 涉及私有图谱时，仅适用于仓库所有者。
-  UC-12 只生成待审投稿，不直接修改公共内容。
-  UC-13 仅管理员可执行，只有已批准投稿可纳入候选快照。
+  UC-01 注册申请需管理员审批激活后方可登录；登出适用于已登录角色。
+  UC-03 涉及私有图谱时仅适用于仓库所有者；节点科普与按需检索仅限已登录用户。
+  UC-12 / UC-16 / UC-17 只生成待审投稿，不直接修改公共内容。
+  UC-13 / UC-18 / UC-19 仅管理员可执行，已批准投稿纳入草稿即标记 included，审批签名后方可发布。
 endlegend
 @enduml
