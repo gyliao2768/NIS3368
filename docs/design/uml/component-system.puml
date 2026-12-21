@@ -16,17 +16,17 @@ package "浏览器 / React + TypeScript" #EFF6FF {
 }
 package "Django 应用" #EEF8F4 {
   component "路由、会话与请求边界\nconfig/urls.py / middleware.py\nhttp.py / sessions.py" as Entry
-  component "业务视图与数据协议\nviews.py / schemas.py / serialization.py" as Views
-  component "私有图谱与公共快照\nservices/graphs.py / snapshots.py" as Business
+  component "业务视图与数据协议\nviews.py / submission_views.py\narticle_views.py / schemas.py / serialization.py" as Views
+  component "私有图谱、投稿与公共快照\nservices/graphs.py / submissions.py / snapshots.py" as Business
   component "持久任务队列\nservices/jobs.py" as Jobs
-  component "AI 编排、来源策略与预算\nservices/ai.py / url_policy.py / budget.py" as AI
+  component "AI 编排、节点科普、来源策略与预算\nservices/ai.py / node_articles.py\nurl_policy.py / budget.py" as AI
   component "审计\nservices/audit.py" as Audit
   component "Django ORM\nnexus/models.py" as ORM
   Entry --> Views
   Entry --> ORM : 会话、计数、幂等
   Views --> Business
   Views --> Jobs : 任务入队
-  Views --> AI : 同步展开
+  Views --> AI : 同步展开、节点科普与按需检索
   Views --> ORM : 公共查询、任务与管理状态
   Business --> Audit
   Business --> ORM

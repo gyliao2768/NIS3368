@@ -7,8 +7,8 @@ skinparam defaultFontName Microsoft YaHei
 skinparam ArrowColor #455B78
 
 node "本地开发环境" #EFF6FF {
-  artifact "Vite / React\n循环地址 :5173" as Vite
-  artifact "Django runserver\n循环地址 :8000" as LocalAPI
+  artifact "Vite / React\n回环地址 :5173" as Vite
+  artifact "Django runserver\n回环地址 :8000" as LocalAPI
   artifact "Django runworker" as LocalWorker
   database "SQLite\n共同的 DATABASE_PATH" as LocalDB
   Vite --> LocalAPI : 代理 /api
@@ -18,7 +18,7 @@ node "本地开发环境" #EFF6FF {
 node "生产目标主机" #EEF8F4 {
   artifact "Nginx\nHTTPS 终止" as Nginx
   artifact "前端 dist/\n静态站点与 SPA 回退" as Static
-  artifact "Gunicorn / Django\n循环地址 :8000" as API
+  artifact "Gunicorn / Django\n回环地址 :8000" as API
   artifact "独立 worker\nsystemd / Docker" as Worker
   database "持久化 SQLite\nAPI 与 worker 共用" as DB
   Nginx --> API : /api 反向代理
@@ -31,7 +31,7 @@ cloud "搜索、模型与允许的网页" as External
 
 Browser --> Vite : 本地 HTTP
 Browser --> Nginx : HTTPS 443
-API --> External : 生产实时展开
+API --> External : 生产实时展开、节点科普与检索
 Worker --> External : 生产生成与采集
 note bottom of Static
   当前 Nginx 示例的根路径返回 404。

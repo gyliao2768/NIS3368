@@ -28,6 +28,7 @@ package "backend/nexus/models.py" {
     topic_id / snapshot_id : CharField?
     title / summary / tags
     content : JSONField
+    fork_origin : JSONField?
     version : PositiveIntegerField
   }
   class Snapshot {
@@ -43,9 +44,20 @@ package "backend/nexus/models.py" {
     id : CharField
     topic_id : CharField
     snapshot : FK
+    submission : FK?
     slug / title / summary / category
     tags / cover_url
     content : JSONField
+  }
+  class PublicationSubmission {
+    id : CharField
+    submitter / reviewed_by : FK
+    source_graph : FK?
+    source_version : PositiveIntegerField
+    payload : JSONField
+    digest / status / review_comment
+    included_snapshot : FK?
+    included_topic_id : CharField?
   }
   class Approval {
     snapshot : PK, OneToOne
@@ -72,6 +84,10 @@ Repository "1" *-- "0..*" Graph : repository
 Snapshot "1" *-- "0..*" Topic : snapshot
 Snapshot "1" -- "0..1" Approval : snapshot
 User "1" -- "0..*" Approval : approver
+User "1" -- "0..*" PublicationSubmission : submitter / reviewed_by
+Graph "0..1" -- "0..*" PublicationSubmission : source_graph
+Snapshot "0..1" -- "0..*" PublicationSubmission : included_snapshot
+PublicationSubmission "0..1" -- "0..*" Topic : submission
 User "1" -- "0..*" Job : owner
 Snapshot "0..*" --> "0..1" Snapshot : base_snapshot
 Graph ..> Topic : 来源 topic_id

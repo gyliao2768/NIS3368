@@ -36,7 +36,7 @@ class Graph <<Django ORM>>
 
 Topic ..> GraphContent : content JSONField
 Graph ..> GraphContent : content JSONField
-GraphContent "1" *-- "0..80" Node
+GraphContent "1" *-- "0..50" Node
 GraphContent "1" *-- "0..640" Edge
 GraphContent "1" *-- "0..100" Source
 Edge ..> Node : 起点和终点 ID

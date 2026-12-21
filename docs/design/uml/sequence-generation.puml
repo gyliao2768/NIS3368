@@ -11,7 +11,7 @@ participant "runworker\nservices/jobs.py" as Worker
 participant "AI 编排\nservices/ai.py" as AI
 participant "搜索 / 模型" as Upstream
 
-User -> UI : 输入主题和可选来源
+User -> UI : 输入主题
 UI -> API : POST /api/graphs/generate
 API -> API : 认证、CSRF、仓库归属、输入与幂等
 alt 受理通过
@@ -22,10 +22,8 @@ alt 受理通过
     Worker -> DB : 复核所有者及仓库
     Worker -> AI : generate(..., stage=...)
     AI -> DB : 读取缓存，按需预留预算
-    alt live 模式且缓存未命中
-      AI -> Upstream : 检索允许来源并调用模型
-    else model 模式且缓存未命中
-      AI -> Upstream : 仅调用模型
+    alt live / model 模式且缓存未命中
+      AI -> Upstream : 仅调用模型生成概念图谱
     else demo 或缓存命中
       AI -> AI : 使用样例或缓存数据
     end
