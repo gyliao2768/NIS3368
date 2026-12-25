@@ -21,9 +21,13 @@ def owned_repository(request, repository_id):
 
 
 def owned_graph(request, graph_id):
-    row = Graph.objects.filter(pk=graph_id, repository__owner=request.user).first()
+    return get_owned_graph(request.user, graph_id, request.request_id)
+
+
+def get_owned_graph(user, graph_id, request_id):
+    row = Graph.objects.filter(pk=graph_id, repository__owner=user).first()
     if row is None:
-        audit(request.user, 'graph.access_denied', 'graph', graph_id, request.request_id, 'denied')
+        audit(user, 'graph.access_denied', 'graph', graph_id, request_id, 'denied')
         raise APIError(404, 'RESOURCE_NOT_FOUND', '资源不存在')
     return row
 
@@ -42,27 +46,54 @@ def validate(content):
         raise APIError(422, 'INVALID_GRAPH', '图谱结构或证据引用无效') from None
 
 
-def edit(row, operations):
-    content = deepcopy(row.content)
+def apply_operations(row, operations):
+    # Keep the original records untouched until the whole batch validates.
+    nodes = {node['id']: node for node in row.content['nodes']}
+    edges = {edge['id']: edge for edge in row.content['edges']}
+    incident = {}
+
+    def index_edge(edge):
+        for endpoint in (edge['source_node_id'], edge['target_node_id']):
+            incident.setdefault(endpoint, set()).add(edge['id'])
+
+    def remove_edge(edge_id):
+        edge = edges.pop(edge_id)
+        for endpoint in (edge['source_node_id'], edge['target_node_id']):
+            incident[endpoint].discard(edge_id)
+
+    for edge in edges.values():
+        index_edge(edge)
     for operation in operations:
         values = operation.model_dump(exclude_unset=True)
         op = values.pop('op')
         if op == 'set_metadata':
             for key, value in values.items():
                 setattr(row, key, value)
-        elif op in ('upsert_node', 'upsert_edge'):
-            kind = 'nodes' if op == 'upsert_node' else 'edges'
-            value = values['node' if kind == 'nodes' else 'edge']
-            content[kind] = [x for x in content[kind] if x['id'] != value['id']] + [value]
+        elif op == 'upsert_node':
+            node = values['node']
+            # Replacing an item moves it to the end, just like the old list edit.
+            nodes.pop(node['id'], None)
+            nodes[node['id']] = node
+        elif op == 'upsert_edge':
+            edge = values['edge']
+            if edge['id'] in edges:
+                remove_edge(edge['id'])
+            edges[edge['id']] = edge
+            index_edge(edge)
+        elif op == 'remove_node' and values['node_id'] in nodes:
+            node_id = values['node_id']
+            del nodes[node_id]
+            for edge_id in tuple(incident.get(node_id, ())):
+                remove_edge(edge_id)
+        elif op == 'remove_edge' and values['edge_id'] in edges:
+            remove_edge(values['edge_id'])
         else:
-            kind = 'nodes' if op == 'remove_node' else 'edges'
-            item_id = values['node_id' if kind == 'nodes' else 'edge_id']
-            if not any(x['id'] == item_id for x in content[kind]):
-                raise APIError(422, 'INVALID_GRAPH', '删除对象不存在')
-            content[kind] = [x for x in content[kind] if x['id'] != item_id]
-            if kind == 'nodes':
-                content['edges'] = [x for x in content['edges'] if item_id not in (x['source_node_id'], x['target_node_id'])]
-    row.content = validate(content)
+            raise APIError(422, 'INVALID_GRAPH', '删除对象不存在')
+    return {**row.content, 'nodes': list(nodes.values()), 'edges': list(edges.values())}
+
+
+def edit(row, operations):
+    row.content = validate(apply_operations(row, operations))
     row.version += 1
     row.updated_at = timezone.now()
     row.save()

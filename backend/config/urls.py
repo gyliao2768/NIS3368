@@ -1,12 +1,14 @@
 from django.urls import path
 from nexus import views as v
 from nexus import submission_views as s
-from nexus.article_views import node_article, node_research
+from nexus.article_views import enqueue_node_article, enqueue_node_research, node_article, node_research
 from nexus.http import APIError, error_response
 
 urlpatterns = [
+    path('api/graphs/node-article/jobs', enqueue_node_article),
     path('api/graphs/node-article', node_article),
     path('api/graphs/node-research', node_research),
+    path('api/graphs/node-research/jobs', enqueue_node_research),
     path('api/me/graphs/<str:graph_id>/submissions', s.create),
     path('api/me/submissions', s.mine),
     path('api/admin/submissions', s.admin_list),
@@ -17,6 +19,7 @@ urlpatterns = [
     path('api/topics/<str:topic_id>', v.topic_detail),
     path('api/topics/<str:topic_id>/graph', v.topic_graph),
     path('api/graphs/generate', v.generate_graph),
+    path('api/graphs/expand/jobs', v.enqueue_expansion),
     path('api/graphs/expand', v.expand_graph),
     path('api/recommendations', v.recommendations),
     path('api/auth/login', v.login),

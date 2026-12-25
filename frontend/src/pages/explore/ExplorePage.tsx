@@ -1,5 +1,5 @@
 import { ChevronRight, Copy, Download, GitBranch, Link2, Network, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAction, useIdempotency, useResource } from '../../app/hooks'
 import { repositoryPath, topicPath } from '../../app/paths'
@@ -13,12 +13,13 @@ import { submissionsEnabled } from '../../services/api/submissions'
 import { GraphCanvas, type GraphSelection } from '../../features/graph/GraphCanvas'
 import { GraphEditor, type EditorTarget } from '../../features/graph/GraphEditor'
 import { GraphSidebar } from '../../features/graph/GraphSidebar'
+import { useTrackedJob } from '../../features/graph/useTrackedJob'
 import { mergeGraph } from '../../features/graph/graphModel'
 import { useExploredTopics } from '../../features/recommendations/exploration'
 import { ApiError } from '../../services/api/client'
 import { graphsApi } from '../../services/api/graphs'
 import { topicsApi, type PublicResult } from '../../services/api/topics'
-import type { GraphOperation, GraphResponse } from '../../types/api'
+import type { GraphDelta, GraphOperation, GraphResponse } from '../../types/api'
 import { formatDate } from '../../utils/content'
 import { downloadJson } from '../../utils/downloadJson'
 
@@ -79,15 +80,38 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
     }, conflict)
   }
 
-  function expand(nodeId: string) {
+  const expansion = useTrackedJob(live ? JSON.stringify([session?.user.id, graph.graph_id]) : '', 'expand_graph')
+  const busy = write.pending || expansion.running
+  const [expandError, setExpandError] = useState<unknown>()
+
+  function applyDelta(delta: GraphDelta) {
     if (graph.mode !== 'live') return
+    const merged = mergeGraph(graph, delta)
+    if (!merged) { onRefresh(); return }
+    onReplace(merged)
+    setSaved(merged.version === graph.version ? '已没有可添加的新内容' : `已添加 ${delta.nodes.length} 个节点和 ${delta.edges.length} 条关系`)
+  }
+
+  useEffect(() => {
+    const job = expansion.job
+    if (!job || expansion.running) return
+    expansion.dismiss()
+    if (job.status === 'failed') {
+      setExpandError(job.error)
+      if (job.error?.code === 'VERSION_CONFLICT') onRefresh()
+    } else if (job.result && 'base_version' in job.result) {
+      applyDelta(job.result)
+    } else onRefresh()
+  }, [expansion.job, expansion.running])
+
+  function expand(nodeId: string) {
+    if (graph.mode !== 'live' || busy) return
     setSaved('')
+    setExpandError(undefined)
     void write.run(async () => {
-      const delta = await keyed([graph.graph_id, nodeId, graph.version], key => graphsApi.expand(graph.graph_id, nodeId, graph.version, key))
-      const merged = mergeGraph(graph, delta)
-      if (!merged) { onRefresh(); return }
-      onReplace(merged)
-      setSaved(merged.version === graph.version ? '已没有可添加的新内容' : `已添加 ${delta.nodes.length} 个节点和 ${delta.edges.length} 条关系`)
+      const response = await keyed([graph.graph_id, nodeId, graph.version], key => graphsApi.expand(graph.graph_id, nodeId, graph.version, key))
+      if ('job_id' in response) expansion.start(response)
+      else applyDelta(response)
     }, conflict)
   }
 
@@ -125,20 +149,24 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
         ? <button className="button primary" onClick={() => setCopy(true)}><Copy size={16} />复制到我的仓库</button>
         : <Link to="/login" state={{ from: location.pathname + location.search }} className="button primary"><Copy size={16} />登录后复制图谱</Link>)}
       {live && <div className="page-actions">
-        <button className="button primary" disabled={write.pending || !submissionsEnabled} title={!submissionsEnabled ? '演示模式暂不支持投稿' : undefined} onClick={() => setPublishing(true)}>提交到公共广场</button>
-        <button className="button" disabled={write.pending} onClick={() => edit({ kind: 'metadata' })}><Pencil size={15} />编辑图谱信息</button>
+        <button className="button primary" disabled={busy || !submissionsEnabled} title={!submissionsEnabled ? '演示模式暂不支持投稿' : undefined} onClick={() => setPublishing(true)}>提交到公共广场</button>
+        <button className="button" disabled={busy} onClick={() => edit({ kind: 'metadata' })}><Pencil size={15} />编辑图谱信息</button>
         <button className="button" onClick={() => downloadJson(graph.title, graph)}><Download size={16} />导出 JSON</button>
-        <button className="icon-button danger-text" aria-label="删除图谱" title="删除图谱" disabled={write.pending} onClick={() => { write.clear(); setRemoval('graph') }}><Trash2 size={17} /></button>
+        <button className="icon-button danger-text" aria-label="删除图谱" title="删除图谱" disabled={busy} onClick={() => { write.clear(); setRemoval('graph') }}><Trash2 size={17} /></button>
       </div>}
     </header>
     {live && <div className="graph-toolbar">
       <div>
-        <button className="button small" onClick={() => edit({ kind: 'node' })} disabled={write.pending || graph.nodes.length >= 50}><Plus size={16} />添加节点</button>
-        <button className="button small" onClick={() => edit({ kind: 'edge' })} disabled={write.pending || graph.nodes.length < 2}><Link2 size={15} />添加关系</button>
+        <button className="button small" onClick={() => edit({ kind: 'node' })} disabled={busy || graph.nodes.length >= 50}><Plus size={16} />添加节点</button>
+        <button className="button small" onClick={() => edit({ kind: 'edge' })} disabled={busy || graph.nodes.length < 2}><Link2 size={15} />添加关系</button>
       </div>
-      <span role="status">{write.pending ? '正在保存…' : saved || '已保存'} <GitBranch size={14} /></span>
+      <span role="status">{expansion.running ? (expansion.job?.status === 'queued' ? '节点展开排队中…' : '正在展开节点…') : busy ? '正在保存…' : saved || '已保存'} <GitBranch size={14} /></span>
     </div>}
-    {!editor && !removal && <ErrorNotice error={write.error} />}
+    {!editor && !removal && <ErrorNotice error={write.error ?? expandError} />}
+    {expansion.error != null && <>
+      <ErrorNotice error={expansion.error} retry={expansion.retry} />
+      <button className="button small" onClick={() => { expansion.dismiss(); onRefresh() }}>停止跟踪并刷新图谱</button>
+    </>}
     <div className="explore-grid">
       <GraphCanvas graph={graph} selection={selection} onSelect={select} />
       <GraphSidebar graph={graph} selection={selection} select={select}
@@ -148,19 +176,19 @@ function GraphWorkspace({ graph, offline, onReplace, onRefresh, onLatest }: {
           if (node) edit({ kind: 'node', node })
           if (edge) edit({ kind: 'edge', edge })
         } : undefined}
-        onRemove={live ? () => { write.clear(); setRemoval('selection') } : undefined} busy={write.pending} />
+        onRemove={live ? () => { write.clear(); setRemoval('selection') } : undefined} busy={busy} />
     </div>
     <ErrorNotice error={rec.error} retry={rec.reload} />
     {!live && copy && <CopyGraphDialog graph={graph} onClose={() => setCopy(false)} onSnapshotChange={() => { setCopy(false); onLatest() }} />}
-    {live && editor && <GraphEditor graph={graph} target={editor} onClose={() => setEditor(null)} onSave={save} pending={write.pending} error={write.error} />}
+    {live && editor && <GraphEditor graph={graph} target={editor} onClose={() => setEditor(null)} onSave={save} pending={busy} error={write.error} />}
     {graph.mode === 'live' && publishing && <PublishGraphDialog graph={graph} onClose={() => setPublishing(false)} />}
-    {live && removal && <Dialog title={removal === 'graph' ? '删除私有图谱' : node ? '删除节点' : '删除关系'} pending={write.pending} onClose={() => setRemoval(null)}>
+    {live && removal && <Dialog title={removal === 'graph' ? '删除私有图谱' : node ? '删除节点' : '删除关系'} pending={busy} onClose={() => setRemoval(null)}>
       <p>{removal === 'graph' ? `确定删除「${graph.title}」？` : node ? `删除「${node.label}」也会删除它的关联关系。` : `确定删除关系「${edge?.relation ?? ''}」？`}</p>
       {removal === 'graph' && <p className="muted">如果已提交到公共广场，删除私有图谱不会撤回公开作品。需要停止公开时，请先到 <Link className="text-link" to="/my-submissions">投稿记录</Link> 查看。</p>}
       <ErrorNotice error={write.error} />
       <div className="dialog-actions">
-        <button className="button" disabled={write.pending} onClick={() => setRemoval(null)}>取消</button>
-        <button className="button danger" disabled={write.pending} onClick={confirmRemove}>{write.pending ? '删除中…' : '确认删除'}</button>
+        <button className="button" disabled={busy} onClick={() => setRemoval(null)}>取消</button>
+        <button className="button danger" disabled={busy} onClick={confirmRemove}>{busy ? '删除中…' : '确认删除'}</button>
       </div>
     </Dialog>}
   </>

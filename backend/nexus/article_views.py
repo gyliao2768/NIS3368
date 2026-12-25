@@ -3,9 +3,10 @@ from pydantic import model_validator
 from .http import APIError, endpoint, parse
 from .schemas import Strict, ID
 from .models import Topic
-from .serialization import active_snapshot
-from .services.graphs import owned_graph
-from .services.node_articles import explain, research
+from .serialization import active_snapshot, job_accepted
+from .services.graphs import get_owned_graph
+from .services import jobs
+from .services.node_articles import article_cache, explain, require_article_provider, research, require_research_provider
 
 
 class ArticleInput(Strict):
@@ -25,10 +26,13 @@ class ArticleInput(Strict):
 
 
 def _resolve_node(request):
-    value = parse(request, ArticleInput)
+    return resolve_node(request.user, parse(request, ArticleInput), request.request_id)
+
+
+def resolve_node(user, value, request_id):
     if value.graph_id:
-        row = owned_graph(request, value.graph_id)
-        scope = 'private:' + str(request.user.pk) + ':' + row.id
+        row = get_owned_graph(user, value.graph_id, request_id)
+        scope = 'private:' + str(user.pk) + ':' + row.id
     else:
         active = active_snapshot()
         if not active or active.id != value.snapshot_id:
@@ -53,3 +57,26 @@ def node_article(request):
 def node_research(request):
     node, topic_title, scope = _resolve_node(request)
     return JsonResponse(research(node, topic_title, request.user, scope))
+
+
+@endpoint(['POST'], auth=True)
+def enqueue_node_research(request):
+    value = parse(request, ArticleInput)
+    resolve_node(request.user, value, request.request_id)
+    require_research_provider()
+    row = jobs.enqueue_node_research(request.user, value.model_dump(), request.request_id)
+    body = job_accepted(row)
+    return JsonResponse(body, status=202, headers={'Location': body['status_url']})
+
+
+@endpoint(['POST'], auth=True)
+def enqueue_node_article(request):
+    value = parse(request, ArticleInput)
+    node, _, scope = resolve_node(request.user, value, request.request_id)
+    _, _, cached = article_cache(node, scope)
+    if cached:
+        return JsonResponse(cached)
+    require_article_provider()
+    row = jobs.enqueue_node_task(request.user, 'node_article', value.model_dump(), request.request_id)
+    body = job_accepted(row)
+    return JsonResponse(body, status=202, headers={'Location': body['status_url']})

@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ExternalLink, Globe, LoaderCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { GraphNode, GraphResponse, Source } from '../../types/api'
+import type { GraphNode, GraphResponse, JobAccepted, NodeResearchResult } from '../../types/api'
 import { isDemo, request } from '../../services/api/client'
 import { SafeMarkdown } from '../../components/common/SafeMarkdown'
 import { webUrl } from '../../utils/content'
+import { useTrackedJob } from './useTrackedJob'
 import { useAuth } from '../auth/AuthProvider'
 
-type ResearchResult = { node_id: string; summary: string; sources: Source[] }
-const resolvedCache = new Map<string, ResearchResult>()
-const pending = new Map<string, Promise<ResearchResult>>()
+const resolvedCache = new Map<string, NodeResearchResult>()
 
 function formatDate(value: string | null) {
   if (!value) return null
@@ -26,43 +25,39 @@ export function NodeResearch({ graph, node, offline }: { graph: GraphResponse; n
 function ResearchContent({ graph, node, owner, offline, identity }: {
   graph: GraphResponse; node: GraphNode; owner?: string; offline?: boolean; identity: string
 }) {
-  const [result, setResult] = useState<ResearchResult | undefined>(() => resolvedCache.get(identity))
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string>()
-  const activeRef = useRef(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string>()
   const unavailable = offline || isDemo
+  const task = useTrackedJob(unavailable ? '' : identity, 'node_research')
+  const completed = task.job?.result
+  const result = completed && 'summary' in completed ? completed : resolvedCache.get(identity)
+  const loading = submitting || (task.running && !task.error)
+  const error = submitError ?? task.job?.error?.message
+    ?? (task.error instanceof Error ? task.error.message : undefined)
 
   useEffect(() => {
-    activeRef.current = true
-    return () => { activeRef.current = false }
-  }, [])
+    if (completed && 'summary' in completed) resolvedCache.set(identity, completed)
+  }, [completed, identity])
 
-  function fetchResearch() {
+  async function fetchResearch() {
     if (!owner || unavailable || loading) return
-    setError(undefined)
-    setLoading(true)
-    let promise = pending.get(identity)
-    if (!promise) {
-      const body = graph.mode === 'live'
-        ? { graph_id: graph.graph_id, node_id: node.id }
-        : { topic_id: graph.topic_id, snapshot_id: graph.snapshot_id, node_id: node.id }
-      promise = request<ResearchResult>('/api/graphs/node-research', { method: 'POST', body })
-      pending.set(identity, promise)
-      const cleanup = () => { pending.delete(identity) }
-      void promise.then(cleanup, cleanup)
+    if (task.running && task.error) {
+      task.retry()
+      return
     }
-    void promise.then(data => {
-      resolvedCache.set(identity, data)
-      if (activeRef.current) {
-        setResult(data)
-        setLoading(false)
-      }
-    }, reason => {
-      if (activeRef.current) {
-        setError(reason instanceof Error ? reason.message : '相关资讯暂时无法检索。')
-        setLoading(false)
-      }
-    })
+    setSubmitError(undefined)
+    setSubmitting(true)
+    const body = graph.mode === 'live'
+      ? { graph_id: graph.graph_id, node_id: node.id }
+      : { topic_id: graph.topic_id, snapshot_id: graph.snapshot_id, node_id: node.id }
+    try {
+      const accepted = await request<JobAccepted>('/api/graphs/node-research/jobs', { method: 'POST', body })
+      task.start(accepted)
+    } catch (reason) {
+      setSubmitError(reason instanceof Error ? reason.message : '相关资讯暂时无法检索。')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return <section className="sidebar-section node-research" aria-label={`${node.label}的相关资讯`}>

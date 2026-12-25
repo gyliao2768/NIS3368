@@ -1,5 +1,5 @@
 import type { GraphDelta, GraphOperation, JobAccepted, PrivateGraph } from '../../types/api'
-import { request, segment } from './client'
+import { isDemo, request, segment } from './client'
 
 export const graphsApi = {
   get: (graphId: string, signal?: AbortSignal) =>
@@ -7,7 +7,7 @@ export const graphsApi = {
   generate: (body: { repository_id: string; topic: string; source_urls?: string[] }, key: string) =>
     request<JobAccepted>('/api/graphs/generate', { method: 'POST', body, key }),
   expand: (graphId: string, nodeId: string, version: number, key: string) =>
-    request<GraphDelta>('/api/graphs/expand', {
+    request<GraphDelta | JobAccepted>(isDemo ? '/api/graphs/expand' : '/api/graphs/expand/jobs', {
       method: 'POST', body: { graph_id: graphId, node_id: nodeId, expected_version: version }, key,
     }),
   update: (graphId: string, version: number, operations: GraphOperation[]) =>

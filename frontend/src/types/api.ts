@@ -199,7 +199,9 @@ export type GraphOperation =
   | { op: 'remove_edge'; edge_id: string }
 
 export type JobStage = 'searching' | 'analyzing' | 'validating' | 'collecting' | 'processing' | 'cloning'
-export type JobResult = { repository_id: string; graph_id: string } | { snapshot_id: string }
+export type NodeResearchResult = { node_id: string; summary: string; sources: Source[] }
+export type NodeArticleResult = { node_id: string; article: string }
+export type JobResult = GraphDelta | NodeArticleResult | NodeResearchResult | { repository_id: string; graph_id: string } | { snapshot_id: string }
 
 export interface JobAccepted {
   job_id: string
@@ -210,7 +212,7 @@ export interface JobAccepted {
 
 export interface Job {
   id: string
-  type: 'generate_graph' | 'refresh_snapshot'
+  type: 'generate_graph' | 'refresh_snapshot' | 'node_research' | 'node_article' | 'expand_graph'
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   stage: JobStage | null
   created_at: DateTime

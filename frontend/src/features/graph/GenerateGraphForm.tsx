@@ -16,7 +16,7 @@ export function GenerateGraphForm({ owner, repositoryId, onSaved }: {
   const action = useAction()
   const idempotency = useIdempotency()
   const tracked = useTrackedJob(owner, 'generate_graph')
-  const result = tracked.job?.status === 'succeeded' && tracked.job.result && 'graph_id' in tracked.job.result ? tracked.job.result : null
+  const result = tracked.job?.status === 'succeeded' && tracked.job.result && 'repository_id' in tracked.job.result ? tracked.job.result : null
   const completedId = result?.graph_id
 
   useEffect(() => {
