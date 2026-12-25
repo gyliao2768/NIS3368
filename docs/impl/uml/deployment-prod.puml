@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title 图 1-1 NEXUS 生产部署架构图
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam ArrowColor #455B78
+
+actor "浏览器\n(访客 / 用户 / 管理员)" as Browser
+
+node "华为云 ECS（Ubuntu 22.04，1 vCPU / 2 GiB）\n安全组仅开放 22 / 80 / 443" #EEF8F4 {
+  artifact "Nginx\n80→301→443 HTTPS\n自签名证书 / 限流" as Nginx #EFF6FF
+  artifact "前端静态文件\n/var/www/nexus\n(Vite dist/)" as Static #EFF6FF
+  artifact "Gunicorn / Django\nnexus-api.service\n127.0.0.1:8000 (1×4)" as API #FFF5E8
+  artifact "独立 Worker\nnexus-worker.service\nmanage.py runworker (×1)" as Worker #FFF5E8
+  file "环境配置\n/etc/nexus.env\n(root:nexus 640)" as Env
+  database "SQLite 数据库\n/srv/nexus/backend/data/\nnexus.sqlite3" as DB
+
+  Nginx --> Static : 静态资源与 SPA 回退
+  Nginx --> API : /api/ 反向代理
+  API --> DB : WAL / 短事务读写
+  Worker --> DB : 领取任务与落库
+  API ..> Env : 启动加载
+  Worker ..> Env : 启动加载
+}
+
+cloud "外部服务\n兼容模型 API / Tavily 搜索 /\n白名单 HTTPS 网页" as External
+
+Browser --> Nginx : HTTPS 443\n(https://<固定公网IP>/)
+API --> External : 节点展开、科普与按需检索
+Worker --> External : 异步图谱生成与快照采集
+
+note bottom of API
+  API 与 Worker 均以专用账户 nexus 运行；
+  8000 端口仅监听回环地址，不向公网开放。
+end note
+@enduml
