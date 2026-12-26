@@ -66,6 +66,11 @@ AI_DAILY_CALLS = int(os.getenv('AI_DAILY_CALLS', '20'))
 AI_GLOBAL_DAILY_BUDGET = Decimal(os.getenv('AI_GLOBAL_DAILY_BUDGET', '10'))
 AI_CALL_RESERVATION = Decimal(os.getenv('AI_CALL_RESERVATION', '0.10'))
 AI_MAX_CONCURRENT = int(os.getenv('AI_MAX_CONCURRENT', '2'))
+JOB_WORKER_THREADS = int(os.getenv('JOB_WORKER_THREADS', '4'))
+SEARCH_MAX_CONCURRENT = int(os.getenv('SEARCH_MAX_CONCURRENT', '4'))
+LLM_MAX_CONCURRENT = int(os.getenv('LLM_MAX_CONCURRENT', '1'))
+if min(SEARCH_MAX_CONCURRENT, LLM_MAX_CONCURRENT) < 1:
+    raise ImproperlyConfigured('Search and LLM concurrency must be positive')
 AI_REFRESH_TOPICS = tuple(os.getenv('AI_REFRESH_TOPICS', '可控核聚变,人工智能,量子计算,空间探索,机器人,新能源').split(','))[:12]
 CATEGORIES = [{'id': 'science', 'label': '科学'}, {'id': 'technology', 'label': '科技'}, {'id': 'energy', 'label': '能源'}, {'id': 'space', 'label': '航天'}]
 AUDIT_SIGNING_KEY = (os.getenv('AUDIT_SIGNING_KEY') or SECRET_KEY)

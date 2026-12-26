@@ -21,15 +21,24 @@ ARTICLE_PROMPT = '''用中文为非专业读者写一篇 600—1000 字的介绍
 只输出文章正文，不输出 HTML、链接、图片、免责声明或阅读操作提示。'''
 
 
-def explain(node, user, scope):
+def article_cache(node, scope):
     context = {field: node[field] for field in ('label', 'category', 'description')}
     key = hashlib.sha256(canonical(['node-article-v2', scope, node['id'], settings.LLM_BASE_URL, settings.LLM_MODEL, ARTICLE_PROMPT, context]).encode()).hexdigest()
     cached = RequestCache.objects.filter(pk=key, expires_at__gt=timezone.now()).first()
-    if cached:
-        return cached.payload
+    return key, context, cached.payload if cached else None
+
+
+def require_article_provider():
     if settings.AI_PROVIDER not in ('live', 'model') or not settings.LLM_API_KEY:
         raise APIError(503, 'SERVICE_UNAVAILABLE', '详细解读需要配置模型服务，当前仍可阅读节点简介')
-    with reserve(user):
+
+
+def explain(node, user, scope, *, wait_for_slot=False):
+    key, context, cached = article_cache(node, scope)
+    if cached:
+        return cached
+    require_article_provider()
+    with reserve(user, wait=wait_for_slot):
         response = ai.post_json(settings.LLM_BASE_URL + '/chat/completions', {
             'model': settings.LLM_MODEL, 'max_tokens': min(2400, settings.AI_MAX_OUTPUT_TOKENS),
             'messages': [{'role': 'system', 'content': ARTICLE_PROMPT},
@@ -71,7 +80,12 @@ def resolve_research_sources(source_ids, sources):
     return resolved
 
 
-def research(node, topic_title, user, scope):
+def require_research_provider():
+    if settings.AI_PROVIDER != 'live' or not settings.LLM_API_KEY or not settings.SEARCH_API_KEY:
+        raise APIError(503, 'SERVICE_UNAVAILABLE', '检索相关资讯需要开启联网检索服务（AI_PROVIDER=live 并配置搜索与模型密钥）')
+
+
+def research(node, topic_title, user, scope, *, stage=lambda value: None, wait_for_slot=False):
     context = {'topic': topic_title, **{field: node[field] for field in ('label', 'category', 'description')}}
     key = hashlib.sha256(canonical([
         'node-research-v1', scope, node['id'], settings.LLM_BASE_URL, settings.LLM_MODEL, RESEARCH_PROMPT, context
@@ -79,8 +93,7 @@ def research(node, topic_title, user, scope):
     cached = RequestCache.objects.filter(pk=key, expires_at__gt=timezone.now()).first()
     if cached:
         return cached.payload
-    if settings.AI_PROVIDER != 'live' or not settings.LLM_API_KEY or not settings.SEARCH_API_KEY:
-        raise APIError(503, 'SERVICE_UNAVAILABLE', '检索相关资讯需要开启联网检索服务（AI_PROVIDER=live 并配置搜索与模型密钥）')
+    require_research_provider()
     label = node['label'].strip()
     title = (topic_title or '').strip()
     if not title or label.casefold() in title.casefold() or title.casefold() in label.casefold():
@@ -88,8 +101,9 @@ def research(node, topic_title, user, scope):
     else:
         query = f'{title[:45]} {label[:50]}'.strip()
     ai.guard_topic(query)
-    with reserve(user):
+    with reserve(user, wait=wait_for_slot):
         sources = ai.search(query, ())
+        stage('analyzing')
         excerpts = [
             {
                 'id': f'S{i}',

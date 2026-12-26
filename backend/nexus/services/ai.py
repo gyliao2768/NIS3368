@@ -1,4 +1,7 @@
 """External search and OpenAI-compatible generation; offline fixtures are explicit."""
+import atexit
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 import hashlib
 from itertools import zip_longest
 import json
@@ -6,6 +9,7 @@ import re
 from datetime import timedelta, datetime, timezone as datetime_timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
+from threading import BoundedSemaphore, Lock
 import httpx
 from django.conf import settings
 from django.utils import timezone
@@ -41,25 +45,43 @@ def dependency(name, status):
     Dependency.objects.update_or_create(name=name, defaults={'status': status, 'checked_at': timezone.now()})
 
 
-def post_json(url, payload, headers, name):
+_client_lock = Lock()
+_request_slots = {
+    'llm': BoundedSemaphore(settings.LLM_MAX_CONCURRENT),
+    'search': BoundedSemaphore(settings.SEARCH_MAX_CONCURRENT),
+}
+
+
+@lru_cache(maxsize=None)
+def _http_client(timeout, proxy):
+    client = httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False, proxy=proxy)
+    atexit.register(client.close)
+    return client
+
+
+def post_json(url, payload, headers, name, *, track=True):
     try:
-        with httpx.Client(timeout=settings.AI_TIMEOUT, follow_redirects=False, trust_env=False, proxy=settings.AI_HTTP_PROXY) as client:
-            with client.stream('POST', url, json=payload, headers=headers) as response:
-                response.raise_for_status()
-                data = bytearray()
-                for chunk in response.iter_bytes():
-                    data.extend(chunk)
-                    if len(data) > 1024 * 1024:
-                        raise APIError(502, 'UPSTREAM_ERROR', '外部服务响应过大')
-                result = json.loads(data)
-        dependency(name, 'ok')
-        return result
+        with _client_lock:
+            client = _http_client(settings.AI_TIMEOUT, settings.AI_HTTP_PROXY)
+        with _request_slots[name], client.stream('POST', url, json=payload, headers=headers) as response:
+            response.raise_for_status()
+            data = bytearray()
+            for chunk in response.iter_bytes():
+                data.extend(chunk)
+                if len(data) > 1024 * 1024:
+                    raise APIError(502, 'UPSTREAM_ERROR', '外部服务响应过大')
+            result = json.loads(data)
     except httpx.TimeoutException:
-        dependency(name, 'degraded')
+        if track:
+            dependency(name, 'degraded')
         raise APIError(504, 'UPSTREAM_TIMEOUT', '外部服务响应超时') from None
     except (httpx.HTTPError, ValueError, APIError):
-        dependency(name, 'degraded')
+        if track:
+            dependency(name, 'degraded')
         raise APIError(502, 'UPSTREAM_ERROR', '外部服务暂时不可用') from None
+    if track:
+        dependency(name, 'ok')
+    return result
 
 
 def published_date(value):
@@ -80,13 +102,21 @@ def published_date(value):
 def search(topic, source_urls):
     if not settings.SEARCH_API_KEY:
         raise APIError(503, 'SERVICE_UNAVAILABLE', '尚未配置搜索服务')
-    batches = []
-    for query in (topic, topic + ' research developments'):
-        result = post_json('https://api.tavily.com/search', {'query': query, 'max_results': 8, 'include_answer': False, 'include_published_date': True},
-                           {'Authorization': 'Bearer ' + settings.SEARCH_API_KEY}, 'search')
+    def fetch_results(query):
+        result = post_json('https://api.tavily.com/search', {
+            'query': query, 'max_results': 8, 'include_answer': False, 'include_published_date': True,
+        }, {'Authorization': 'Bearer ' + settings.SEARCH_API_KEY}, 'search', track=False)
         if not isinstance(result, dict) or not isinstance(result.get('results'), list):
             raise APIError(502, 'UPSTREAM_ERROR', '搜索结果格式无效')
-        batches.append(result['results'][:8])
+        return result['results'][:8]
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            batches = list(executor.map(fetch_results, (topic, topic + ' research developments')))
+    except APIError:
+        dependency('search', 'degraded')
+        raise
+    dependency('search', 'ok')
     sources, seen_urls, seen_titles = [], set(), set()
     try:
         # Interleave both ranked result lists so one query cannot fill every slot.
@@ -149,7 +179,7 @@ def demo_graph(topic, expansion=False):
     return {'title': topic, 'summary': '离线演示数据；内容未经过检索和事实验证。', 'tags': ['演示'], 'graph': {'nodes': nodes, 'edges': edges, 'sources': []}}
 
 
-def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=False, *, anchor_label=None):
+def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=False, *, anchor_label=None, wait_for_slot=False):
     guard_topic(topic)
     if settings.AI_PROVIDER not in ('demo', 'live', 'model'):
         raise APIError(503, 'SERVICE_UNAVAILABLE', '尚未配置模型服务，开发演示可显式设置 AI_PROVIDER=demo')
@@ -160,7 +190,7 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
         stage('analyzing')
         stage('validating')
         return GeneratedGraph.model_validate(cached.payload).model_dump()
-    with reserve(user):
+    with reserve(user, wait=wait_for_slot):
         if settings.AI_PROVIDER == 'demo':
             stage('analyzing')
             generated = demo_graph(topic, expansion)

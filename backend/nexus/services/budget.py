@@ -1,3 +1,4 @@
+import time
 from contextlib import contextmanager
 from datetime import timedelta
 from django.conf import settings
@@ -22,13 +23,12 @@ def check_available(user, calls=1):
         raise APIError(503, 'BUDGET_EXHAUSTED', '今日全局模型预算已耗尽')
 
 
-@contextmanager
-def reserve(user):
+def _try_reserve(user):
     now = timezone.now()
     with transaction.atomic():
         AILease.objects.filter(expires_at__lte=now).delete()
         if AILease.objects.count() >= settings.AI_MAX_CONCURRENT:
-            raise APIError(429, 'RATE_LIMITED', '模型服务繁忙', retry_after=5)
+            return None
         check_available(user)
         for key in keys(user):
             quota, _ = UsageQuota.objects.get_or_create(key=key)
@@ -36,7 +36,19 @@ def reserve(user):
             quota.reserved_cost += settings.AI_CALL_RESERVATION
             quota.save()
         lease_seconds = settings.AI_TIMEOUT * 2 + 30 if settings.AI_PROVIDER == 'model' else settings.AI_TIMEOUT * 10 + 60
-        lease = AILease.objects.create(user=user, expires_at=now + timedelta(seconds=lease_seconds))
+        return AILease.objects.create(user=user, expires_at=now + timedelta(seconds=lease_seconds))
+
+
+@contextmanager
+def reserve(user, *, wait=False):
+    deadline = time.monotonic() + settings.JOB_TIMEOUT_SECONDS
+    lease = _try_reserve(user)
+    while lease is None:
+        if not wait or time.monotonic() >= deadline:
+            raise APIError(429, 'RATE_LIMITED', '模型服务繁忙', retry_after=5)
+        # Never sleep inside a SQLite write transaction.
+        time.sleep(0.2)
+        lease = _try_reserve(user)
     try:
         yield
     finally:

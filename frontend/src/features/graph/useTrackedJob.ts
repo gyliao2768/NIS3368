@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError, isDemo } from '../../services/api/client'
 import { jobsApi } from '../../services/api/jobs'
 import type { Job, JobAccepted } from '../../types/api'
+import { jobPollDelay } from './jobPolling'
 
 function stored(key: string) {
   try { return sessionStorage.getItem(key) } catch { return null }
@@ -32,6 +33,8 @@ export function useTrackedJob(owner: string, kind: Job['type'], retainSuccess = 
   useEffect(() => {
     if (!id) return
     const controller = new AbortController()
+    let previous: Job | undefined
+    let unchanged = 0
     let timer: ReturnType<typeof setTimeout>
     async function poll() {
       if (!id) return
@@ -42,7 +45,11 @@ export function useTrackedJob(owner: string, kind: Job['type'], retainSuccess = 
         setResult({ id, job })
         if (job.status === 'succeeded' || job.status === 'failed') {
           if (job.status === 'failed' || !retainSuccess) save(storageKey, null)
-        } else timer = setTimeout(() => void poll(), Math.max(250, job.poll_after_ms ?? 1500))
+        } else {
+          unchanged = previous?.status === job.status && previous.stage === job.stage ? unchanged + 1 : 0
+          previous = job
+          timer = setTimeout(() => void poll(), jobPollDelay(job, unchanged))
+        }
       } catch (error) {
         if (controller.signal.aborted) return
         setResult(previous => ({ id, job: previous?.id === id ? previous.job : undefined, error }))

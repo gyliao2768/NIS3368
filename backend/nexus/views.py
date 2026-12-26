@@ -1,4 +1,5 @@
 import json
+from heapq import nsmallest
 from datetime import timedelta
 from urllib.parse import urlsplit
 from django.conf import settings
@@ -6,6 +7,7 @@ from django.contrib.auth import authenticate, login as auth_login, logout as aut
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction, connection, IntegrityError
+from django.db.models import prefetch_related_objects
 from django.http import JsonResponse, HttpResponse
 from django.middleware.csrf import get_token, rotate_token
 from django.utils import timezone
@@ -156,13 +158,35 @@ def match_topics(rows, query):
     return [x for x in rows if query in ' '.join([x.title, x.summary, *x.tags]).casefold()]
 
 
+def topic_cards(rows):
+    return rows.only(
+        'slug', 'title', 'summary', 'category', 'tags', 'cover_url', 'topic_id',
+        'updated_at', 'submission', 'snapshot',
+    )
+
+
+def rank_topics(rows, tags, excluded, limit):
+    def candidates():
+        for row in rows:
+            if row.topic_id not in excluded:
+                matched = tags.intersection(row.tags)
+                if matched:
+                    yield row, matched
+
+    # Exact timedelta ordering preserves microsecond ties without float timestamps.
+    epoch = timezone.now()
+    selected = nsmallest(limit, candidates(), key=lambda item: (
+        -len(item[1]), epoch - item[0].updated_at, item[0].topic_id,
+    ))
+    return [(row, sorted(matched)) for row, matched in selected]
+
+
 def related(rows, tags, excluded, limit):
-    candidates = [(x, sorted(set(x.tags) & tags)) for x in rows if x.topic_id not in excluded]
-    candidates = [(x, matched) for x, matched in candidates if matched]
-    candidates.sort(key=lambda item: item[0].topic_id)
-    candidates.sort(key=lambda item: item[0].updated_at, reverse=True)
-    candidates.sort(key=lambda item: len(item[1]), reverse=True)
-    return [{'topic': out.topic(x), 'matched_tags': tags} for x, tags in candidates[:limit]]
+    if not tags:
+        return []
+    selected = rank_topics(rows.iterator(), tags, excluded, limit)
+    prefetch_related_objects([row for row, _ in selected], 'submission')
+    return [{'topic': out.topic(row), 'matched_tags': matched} for row, matched in selected]
 
 
 @endpoint(['GET'])
@@ -173,8 +197,9 @@ def topics(request):
     rows = Topic.objects.filter(snapshot=active).order_by('-updated_at', 'topic_id') if active else Topic.objects.none()
     if category:
         rows = rows.filter(category=category)
-    result = paginate(request, match_topics(rows, query), out.topic, default=12, context=active.id if active else '')
-    used = set(active.topics.values_list('category', flat=True)) if active else set()
+    result = paginate(request, match_topics(topic_cards(rows), query), out.topic, default=12,
+                      context=active.id if active else '', prefetch=('submission',))
+    used = set(active.topics.values_list('category', flat=True).distinct()) if active else set()
     result.update(categories=[x for x in settings.CATEGORIES if x['id'] in used], snapshot_id=active.id if active else None, updated_at=out.iso(active.published_at) if active else None)
     return JsonResponse(result)
 
@@ -183,7 +208,7 @@ def topics(request):
 def topic_detail(request, topic_id):
     row = public_topic(topic_id, request.GET.get('snapshot_id'))
     sources = sorted(row.content['sources'], key=lambda x: x['published_at'] or '', reverse=True)
-    recommendations = related(row.snapshot.topics.all(), set(row.tags), {row.topic_id}, 6)
+    recommendations = related(topic_cards(row.snapshot.topics.all()), set(row.tags), {row.topic_id}, 6)
     return JsonResponse({'topic': out.topic(row), 'snapshot_id': row.snapshot_id, 'sources': sources, 'related_topics': [x['topic'] for x in recommendations]})
 
 
@@ -207,10 +232,13 @@ def recommendations(request):
         tags.update(row.tags)
         excluded.add(row.topic_id)
     active = out.active_snapshot()
-    for topic_id in ids:
-        row = public_topic(topic_id)
-        tags.update(row.tags)
-    return JsonResponse({'items': related(active.topics.all(), tags, excluded, limit) if active else [], 'snapshot_id': active.id if active else None})
+    if ids:
+        matched = list(active.topics.filter(topic_id__in=ids).values_list('tags', flat=True)) if active else []
+        if len(matched) != len(ids):
+            raise APIError(404, 'RESOURCE_NOT_FOUND', '主题不存在')
+        for topic_tags in matched:
+            tags.update(topic_tags)
+    return JsonResponse({'items': related(topic_cards(active.topics.all()), tags, excluded, limit) if active else [], 'snapshot_id': active.id if active else None})
 
 
 @endpoint(['GET', 'POST'], auth=True)
@@ -298,6 +326,20 @@ def generate_graph(request):
 
 
 @endpoint(['POST'], auth=True)
+def enqueue_expansion(request):
+    payload = parse(request, S.Expand).model_dump()
+    graph_service.owned_graph(request, payload['graph_id'])
+
+    def operation():
+        jobs.expansion_target(request.user, payload, request.request_id)
+        row = jobs.enqueue_node_task(request.user, 'expand_graph', payload, request.request_id)
+        result = out.job_accepted(row)
+        return result, 202, result['status_url']
+
+    return idempotent(request, payload, operation)
+
+
+@endpoint(['POST'], auth=True)
 def expand_graph(request):
     body = parse(request, S.Expand)
     row = graph_service.owned_graph(request, body.graph_id)
@@ -326,6 +368,12 @@ def job_detail(request, job_id):
         raise APIError(404, 'RESOURCE_NOT_FOUND', '任务不存在')
     if row.type == 'refresh_snapshot' and request.user.role != 'admin':
         raise APIError(403, 'FORBIDDEN', '需要管理员权限')
+    if row.type == 'expand_graph' and row.status == 'succeeded':
+        graph_service.owned_graph(request, row.payload['graph_id'])
+    if row.type in ('node_research', 'node_article') and row.status == 'succeeded':
+        from .article_views import ArticleInput, resolve_node
+
+        resolve_node(request.user, ArticleInput.model_validate(row.payload), request.request_id)
     return JsonResponse(out.job(row))
 
 

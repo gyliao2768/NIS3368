@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core import signing
 from django.db import transaction
+from django.db.models import F, prefetch_related_objects
 from django.http import JsonResponse, HttpResponse
 from django.middleware.csrf import CsrfViewMiddleware
 from django.utils import timezone
@@ -62,6 +63,9 @@ def require_auth(request, admin=False):
 
 def rate_limit(key, maximum):
     now = timezone.now()
+    active = Counter.objects.filter(pk=key, expires_at__gt=now, count__lt=maximum)
+    if active.update(count=F('count') + 1):
+        return
     with transaction.atomic():
         row, _ = Counter.objects.get_or_create(key=key, defaults={'expires_at': now + timedelta(minutes=1)})
         if row.expires_at <= now:
@@ -123,7 +127,7 @@ def query_text(request, name, maximum=100):
     return value
 
 
-def paginate(request, rows, serialize, *, default=20, maximum=50, context=''):
+def paginate(request, rows, serialize, *, default=20, maximum=50, context='', prefetch=()):
     limit = integer(request, 'limit', default, maximum=maximum)
     # Signed cursor is bound to the user, path, filters, and public snapshot.
     query = {k: request.GET.getlist(k) for k in sorted(request.GET) if k not in ('cursor', 'limit')}
@@ -139,7 +143,10 @@ def paginate(request, rows, serialize, *, default=20, maximum=50, context=''):
             raise APIError(422, 'INVALID_CURSOR', '分页游标无效或已过期') from None
     selected = list(rows[offset:offset + limit + 1])
     next_cursor = signing.dumps({'binding': binding, 'offset': offset + limit}, salt='nexus.cursor') if len(selected) > limit else None
-    return {'items': [serialize(x) for x in selected[:limit]], 'next_cursor': next_cursor}
+    page = selected[:limit]
+    if prefetch:
+        prefetch_related_objects(page, *prefetch)
+    return {'items': [serialize(x) for x in page], 'next_cursor': next_cursor}
 
 
 def idempotent(request, payload, operation, prepare=None, replay_check=None):
