@@ -232,7 +232,7 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
             payload = {'model': settings.LLM_MODEL, 'max_tokens': settings.AI_MAX_OUTPUT_TOKENS,
                        'messages': [{'role': 'system', 'content': instructions},
                                     {'role': 'user', 'content': json.dumps(model_input, ensure_ascii=False)}],
-                       'response_format': {'type': 'json_schema', 'json_schema': {'name': 'knowledge_graph', 'strict': True, 'schema': schema}}}
+                       'response_format': {'type': 'json_object'}}
             response = post_json(settings.LLM_BASE_URL + '/chat/completions', payload, {'Authorization': 'Bearer ' + settings.LLM_API_KEY}, 'llm')
             try:
                 generated = json.loads(response['choices'][0]['message']['content'])

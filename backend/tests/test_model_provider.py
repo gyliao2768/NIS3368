@@ -21,7 +21,8 @@ class ModelProviderTests(APICase):
         payload = post.call_args.args[1]
         self.assertEqual(json.loads(payload['messages'][1]['content'])['untrusted_sources'], [])
         self.assertIn('Do not add disclaimers', payload['messages'][0]['content'])
-        schema = payload['response_format']['json_schema']['schema']
+        self.assertEqual(payload['response_format'], {'type': 'json_object'})
+        schema = ai.inline_schema(ai.GeneratedGraph.model_json_schema())
         self.assertNotIn('$defs', schema)
         self.assertNotIn('$ref', json.dumps(schema))
         self.assertEqual(schema['properties']['graph']['properties']['nodes']['items']['type'], 'object')
