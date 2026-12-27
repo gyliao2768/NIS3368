@@ -179,6 +179,26 @@ def demo_graph(topic, expansion=False):
     return {'title': topic, 'summary': '离线演示数据；内容未经过检索和事实验证。', 'tags': ['演示'], 'graph': {'nodes': nodes, 'edges': edges, 'sources': []}}
 
 
+def inline_schema(schema):
+    """Expand local $defs/$ref references so OpenAI-compatible gateways constrain nested objects properly."""
+    defs = schema.get('$defs', {})
+
+    def expand(node):
+        if isinstance(node, dict):
+            ref = node.get('$ref')
+            if isinstance(ref, str) and ref.startswith('#/$defs/'):
+                name = ref.split('/', 2)[2]
+                if name in defs:
+                    merged = {**defs[name], **{k: v for k, v in node.items() if k != '$ref'}}
+                    return expand(merged)
+            return {k: expand(v) for k, v in node.items() if k != '$defs'}
+        if isinstance(node, list):
+            return [expand(item) for item in node]
+        return node
+
+    return expand(schema)
+
+
 def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=False, *, anchor_label=None, wait_for_slot=False):
     guard_topic(topic)
     if settings.AI_PROVIDER not in ('demo', 'live', 'model'):
@@ -202,8 +222,9 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
             # live web search is performed on demand per selected node.
             instructions = SYSTEM_PROMPT + ' ' + TOPOLOGY_PROMPT + ' ' + COMPACT_GRAPH_PROMPT
             # Some gateways ignore response_format when routing to a non-OpenAI model.
-            # Supply the schema in the actual model instructions as well.
-            instructions += ' Return exactly one JSON object with top-level keys title, summary, tags, graph. Put nodes, edges, sources inside graph, never at the top level. Always include graph.sources, even when it is an empty array. No Markdown fences or surrounding prose. The exact JSON Schema is: ' + json.dumps(GeneratedGraph.model_json_schema(), ensure_ascii=False)
+            # Supply the inlined schema (without $defs/$ref) in both instructions and response_format.
+            schema = inline_schema(GeneratedGraph.model_json_schema())
+            instructions += ' Return exactly one JSON object with top-level keys title, summary, tags, graph. Put nodes, edges, sources inside graph, never at the top level. Always include graph.sources, even when it is an empty array. No Markdown fences or surrounding prose. The exact JSON Schema is: ' + json.dumps(schema, ensure_ascii=False)
             instructions += ' No retrieved sources are available. Generate useful, specific concepts and relationships from model knowledge. Use Chinese labels and descriptions. graph.sources and all source_ids must be empty; all evidence_status values must be insufficient. Do not add disclaimers or verification labels to titles, descriptions, summaries, or tags. Never invent references.'
             model_input = {'topic': topic, 'expansion': expansion, 'untrusted_sources': []}
             if anchor_label is not None:
@@ -211,7 +232,7 @@ def generate(topic, user, source_urls=(), stage=lambda value: None, expansion=Fa
             payload = {'model': settings.LLM_MODEL, 'max_tokens': settings.AI_MAX_OUTPUT_TOKENS,
                        'messages': [{'role': 'system', 'content': instructions},
                                     {'role': 'user', 'content': json.dumps(model_input, ensure_ascii=False)}],
-                       'response_format': {'type': 'json_schema', 'json_schema': {'name': 'knowledge_graph', 'strict': True, 'schema': GeneratedGraph.model_json_schema()}}}
+                       'response_format': {'type': 'json_schema', 'json_schema': {'name': 'knowledge_graph', 'strict': True, 'schema': schema}}}
             response = post_json(settings.LLM_BASE_URL + '/chat/completions', payload, {'Authorization': 'Bearer ' + settings.LLM_API_KEY}, 'llm')
             try:
                 generated = json.loads(response['choices'][0]['message']['content'])
